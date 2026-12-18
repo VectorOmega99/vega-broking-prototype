@@ -29,7 +29,7 @@ Vega is a browser prototype. Its "backend" runs in the page and stores data in t
 
 ## Separate-site set-up
 
-After the first run, the app, console, backend and test runner were split into four projects on four ports. Checked on 19 December 2026:
+After the first run, the system was split into five projects on five ports: backend, desktop app, mobile app, console and test runner. Checked on 19 December 2026:
 
 | Check | Result |
 |---|---|
@@ -42,6 +42,9 @@ After the first run, the app, console, backend and test runner were split into f
 | Neither site keeps the firm's record in its own browser storage | Confirmed |
 | Console keeps running while the backend restarts | Confirmed |
 | Console cannot reach inside the embedded app | Confirmed (the browser blocks it) |
+| Order on the mobile site (8774) shows on the desktop site (8771), and the reverse | Confirmed: cash and order book matched on both within about 3 seconds |
+| Console lists each order with the site it came from | Confirmed: "Mobile app" and "Web app" |
+| Mobile site shows the phone layout (bottom bar); desktop site shows the side menu | Confirmed |
 | Full 137-check suite on the test runner's own site (8773) | 137 of 137 pass |
 
 These separate-site checks were done by hand through the browser, once. They are not yet part of the automated suite, which runs the app and console in single-site mode.

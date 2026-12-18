@@ -4,7 +4,7 @@ A working, front-end-only prototype of a retail broking app for India. It runs o
 
 ## Run it
 
-Vega is four separate projects. Each has its own Python environment (`services/<name>/.venv`) and its own localhost port. Nothing to install beyond Python 3.
+Vega is five separate projects. Each has its own Python environment (`services/<name>/.venv`) and its own localhost port. Nothing to install beyond Python 3.
 
 ```bash
 ./vega setup
@@ -16,14 +16,17 @@ Vega is four separate projects. Each has its own Python environment (`services/<
 
 | Project | Address | What it is |
 |---|---|---|
-| Backend service | http://localhost:8770/health | Holds the firm's record; the only thing the other two share |
-| Customer app | http://localhost:8771/ | Web and mobile app |
+| Backend service | http://localhost:8770/health | Holds the firm's record and the customer's account; the only thing the others share |
+| Customer desktop app | http://localhost:8771/ | The app for a computer browser |
+| Customer mobile app | http://localhost:8774/mobile/ | The phone app: in a phone frame on a computer, full screen on a phone |
 | Internal console | http://localhost:8772/ | CRM, service, risk, operations, back office |
 | Test runner | http://localhost:8773/tests/ | Automated suite, on private copies and private data |
 
-Other commands: `./vega status`, `./vega stop`, `./vega start console` (one project), `./vega test` (backend service tests), `./vega reset` (erase backend data). To change a port, set `VEGA_BACKEND_PORT`, `VEGA_APP_PORT`, `VEGA_CONSOLE_PORT` or `VEGA_TESTS_PORT` before starting.
+Other commands: `./vega status`, `./vega stop`, `./vega start mobile` (one project: `backend`, `desktop`, `mobile`, `console`, `tests`), `./vega test` (backend service tests), `./vega reset` (erase backend data). To change a port, set `VEGA_BACKEND_PORT`, `VEGA_DESKTOP_PORT`, `VEGA_MOBILE_PORT`, `VEGA_CONSOLE_PORT` or `VEGA_TESTS_PORT` before starting.
 
-The app and console are different sites, so they cannot see each other's browser storage. They are linked only through the backend service, which accepts calls from those two addresses and no others.
+The sites are separate, so they cannot see each other's browser storage. They are linked only through the backend service, which accepts calls from the desktop, mobile and console addresses and no others.
+
+The mobile app and the desktop app are the same customer account. Cash, holdings, orders and settings are kept in the backend service, so what you do on one shows on the other within about two seconds.
 
 **Single-site demo.** The published copy on GitHub Pages has no backend service, so there the app and console run on one site and share browser storage. The same happens locally if you serve the folder with `python3 -m http.server`. `env.js` decides which mode is used.
 
@@ -80,7 +83,9 @@ backend/              shared record, gateway, OMS, RMS, back office, straight-th
 console/              internal console (30 screens)
 tests/                automated test suite
 services/backend/     backend service (server.py, its tests, its data)
-services/app/         server for the app site
+services/desktop/      server for the desktop app site
+services/mobile/       server for the mobile app site
+mobile/                phone-frame page for the mobile site
 services/console/     server for the console site
 services/tests/       server for the test runner
 vega                  launcher for the four projects

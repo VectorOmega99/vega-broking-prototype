@@ -185,7 +185,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Vega backend service")
     ap.add_argument("--port", type=int, default=int(os.environ.get("VEGA_BACKEND_PORT", "8770")))
     ap.add_argument("--data", default=os.environ.get("VEGA_DATA", os.path.join(here, "data", "state.json")))
-    ap.add_argument("--allow", default=os.environ.get("VEGA_ALLOWED_ORIGINS", "http://localhost:8771,http://localhost:8772"),
+    ap.add_argument("--allow", default=os.environ.get("VEGA_ALLOWED_ORIGINS", "http://localhost:8771,http://localhost:8772,http://localhost:8774"),
                     help="comma-separated browser origins that may call this service")
     a = ap.parse_args()
     httpd = serve(a.port, a.data, [o.strip() for o in a.allow.split(",") if o.strip()])

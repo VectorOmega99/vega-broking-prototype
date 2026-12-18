@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vega — mobile app</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="shell.css">
+</head>
+<body>
+<main>
+  <section class="copy">
+    <p class="tag">Vega mobile app</p>
+    <h1>The phone app, running live</h1>
+    <p>This is the same account as the desktop app. Place an order here and it shows there, and in the console.</p>
+    <p><a class="btn" id="full" href="../index.html">Open full screen</a></p>
+    <p class="small">On a phone this page opens the app directly. To install it, use your browser's "Add to Home Screen".</p>
+    <p class="small" id="others"></p>
+  </section>
+  <section class="device" aria-label="Phone preview"><div class="phone"><iframe id="app" src="../index.html" title="Vega mobile app"></iframe></div></section>
+</main>
+<script src="../env.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

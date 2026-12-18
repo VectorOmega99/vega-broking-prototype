@@ -20,7 +20,7 @@ def route(parts):
     return os.path.join(REPO, "console", *parts)
 
 def env_js(a):
-    return ("window.VEGA_ENV = { api: '%s', app: '%s', console: '%s', tests: '%s' };\n" % (a.api, a.app, a.console, a.tests)).encode()
+    return ("window.VEGA_ENV = { api: '%s', app: '%s', mobile: '%s', console: '%s', tests: '%s' };\n" % (a.api, a.app, a.mobile, a.console, a.tests)).encode()
 
 
 def resolve(url_path):
@@ -67,6 +67,7 @@ if __name__ == "__main__":
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--api", default=os.environ.get("VEGA_API", "http://localhost:8770"))
     ap.add_argument("--app", default=os.environ.get("VEGA_APP", "http://localhost:8771"))
+    ap.add_argument("--mobile", default=os.environ.get("VEGA_MOBILE", "http://localhost:8774"))
     ap.add_argument("--console", default=os.environ.get("VEGA_CONSOLE", "http://localhost:8772"))
     ap.add_argument("--tests", default=os.environ.get("VEGA_TESTS", "http://localhost:8773"))
     Handler.args = ap.parse_args()

@@ -42,10 +42,16 @@
     };
   }
 
-  S.load = () => { try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) { V.state = Object.assign(fresh(), j); return; } } catch (e) {} V.state = fresh(); };
+  // When the backend service is in use, the account lives there, so the mobile app and the desktop app are the same account.
+  const ACCT = 'vega.acct.v1', shared = () => !!(window.VB && VB.doc && VB.doc.on());
+  const adopt = (raw) => { try { const j = JSON.parse(raw); if (j && j.v === 1) { V.state = Object.assign(fresh(), j); return true; } } catch (e) {} return false; };
+  S.load = () => { if (shared() && adopt(VB.doc.get(ACCT))) return; let local = null; try { local = localStorage.getItem(KEY); } catch (e) {} if (!adopt(local)) V.state = fresh(); };
   let st = null;
-  S.save = () => { clearTimeout(st); st = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(V.state)); } catch (e) {} }, 300); };
-  S.reset = () => { try { localStorage.removeItem(KEY); } catch (e) {} V.state = fresh(); };
+  const flush = () => { st = null; const raw = JSON.stringify(V.state); try { localStorage.setItem(KEY, raw); } catch (e) {} if (shared()) VB.doc.put(ACCT, raw); };
+  S.save = () => { clearTimeout(st); st = setTimeout(flush, 300); };
+  S.reset = () => { try { localStorage.removeItem(KEY); } catch (e) {} V.state = fresh(); if (shared()) VB.doc.put(ACCT, JSON.stringify(V.state)); };
+  // the customer did something on their other device: take that account state and redraw (unless a change of our own is about to be saved)
+  if (window.VB && VB.doc) VB.doc.watch(ACCT, () => { if (st) return; if (adopt(VB.doc.get(ACCT)) && V.app) { if (V.shell && V.shell.render) V.shell.render(); if (!(V.modal && V.modal.isOpen())) V.app.render(); if (V.app.demoBar) V.app.demoBar(); } });
   S.book = () => V.state.acct[V.state.paper ? 'paper' : 'live'];
 
   S.notify = (title, body, kind = 'info') => { V.state.notifs.unshift({ ts: Date.now(), title, body, kind, read: false }); V.state.notifs = V.state.notifs.slice(0, 40); S.save(); if (V.toast) V.toast(`<b>${V.esc(title)}</b><br>${V.esc(body)}`, kind); V.emit('notif'); };

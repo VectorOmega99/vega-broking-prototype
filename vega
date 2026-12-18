@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Vega launcher: four separate projects, each with its own Python environment and its own localhost port.
-#   ./vega setup            create the four environments (once)
-#   ./vega start [name]     start all, or one of: backend app console tests
+# Vega launcher: five separate projects, each with its own Python environment and its own localhost port.
+#   ./vega setup            create the environments (once)
+#   ./vega start [name]     start all, or one of: backend desktop mobile console tests
 #   ./vega stop [name]      stop all, or one
 #   ./vega status           what is running, and where
 #   ./vega test             run the backend service's own tests
 #   ./vega reset            erase the backend's stored data (stop the backend first)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"; SVC="$ROOT/services"; RUN="$SVC/.run"; mkdir -p "$RUN"
-NAMES=(backend app console tests)
-port() { case "$1" in backend) echo "${VEGA_BACKEND_PORT:-8770}";; app) echo "${VEGA_APP_PORT:-8771}";; console) echo "${VEGA_CONSOLE_PORT:-8772}";; tests) echo "${VEGA_TESTS_PORT:-8773}";; *) echo "Unknown project: $1 (use: ${NAMES[*]})" >&2; exit 1;; esac; }
+NAMES=(backend desktop mobile console tests)
+port() { case "$1" in backend) echo "${VEGA_BACKEND_PORT:-8770}";; desktop) echo "${VEGA_DESKTOP_PORT:-8771}";; mobile) echo "${VEGA_MOBILE_PORT:-8774}";; console) echo "${VEGA_CONSOLE_PORT:-8772}";; tests) echo "${VEGA_TESTS_PORT:-8773}";; *) echo "Unknown project: $1 (use: ${NAMES[*]})" >&2; exit 1;; esac; }
 url() { echo "http://localhost:$(port "$1")"; }
-page() { case "$1" in backend) echo "$(url backend)/health";; tests) echo "$(url tests)/tests/";; *) echo "$(url "$1")/";; esac; }
+page() { case "$1" in backend) echo "$(url backend)/health";; tests) echo "$(url tests)/tests/";; mobile) echo "$(url mobile)/mobile/";; *) echo "$(url "$1")/";; esac; }
 py() { echo "$SVC/$1/.venv/bin/python"; }
 alive() { [ -f "$RUN/$1.pid" ] && kill -0 "$(cat "$RUN/$1.pid")" 2>/dev/null; }
 
@@ -24,8 +24,8 @@ start_one() {
   if alive "$n"; then echo "$n already running at $(page "$n")"; return; fi
   setup_one "$n"
   if lsof -nP -iTCP:"$p" -sTCP:LISTEN >/dev/null 2>&1; then echo "$n: port $p is in use by another program. Free it, or set VEGA_$(echo "$n" | tr a-z A-Z)_PORT." >&2; return 1; fi
-  local common=(--api "$(url backend)" --app "$(url app)" --console "$(url console)" --tests "$(url tests)")
-  if [ "$n" = backend ]; then nohup "$(py "$n")" "$SVC/$n/server.py" --port "$p" --allow "$(url app),$(url console)" >"$RUN/$n.log" 2>&1 &
+  local common=(--api "$(url backend)" --app "$(url desktop)" --mobile "$(url mobile)" --console "$(url console)" --tests "$(url tests)")
+  if [ "$n" = backend ]; then nohup "$(py "$n")" "$SVC/$n/server.py" --port "$p" --allow "$(url desktop),$(url mobile),$(url console)" >"$RUN/$n.log" 2>&1 &
   else nohup "$(py "$n")" "$SVC/$n/server.py" --port "$p" "${common[@]}" >"$RUN/$n.log" 2>&1 & fi
   echo $! >"$RUN/$n.pid"
   for _ in $(seq 1 30); do curl -s -o /dev/null "http://localhost:$p/" && break; sleep 0.1; done

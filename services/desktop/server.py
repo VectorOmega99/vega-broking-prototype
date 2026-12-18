@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vega customer app: its own site. Serves only the app's files and tells the app where the backend service is."""
+"""Vega customer desktop app: its own site. Serves only the app's files and tells the app where the backend service is."""
 import argparse
 import os
 import posixpath
@@ -8,7 +8,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-NAME, PORT, DYNAMIC_ENV = "Vega customer app", 8771, True
+NAME, PORT, DYNAMIC_ENV = "Vega desktop app", 8771, True
 FILES = {"index.html", "manifest.webmanifest", "sw.js"}
 DIRS = {"css", "js", "icons", "backend"}  # backend/ here is the browser-side client for the backend service
 
@@ -21,7 +21,7 @@ def route(parts):
     return None
 
 def env_js(a):
-    return ("window.VEGA_ENV = { api: '%s', app: '%s', console: '%s', tests: '%s' };\n" % (a.api, a.app, a.console, a.tests)).encode()
+    return ("window.VEGA_ENV = { api: '%s', app: '%s', mobile: '%s', console: '%s', tests: '%s' };\n" % (a.api, a.app, a.mobile, a.console, a.tests)).encode()
 
 
 def resolve(url_path):
@@ -68,6 +68,7 @@ if __name__ == "__main__":
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--api", default=os.environ.get("VEGA_API", "http://localhost:8770"))
     ap.add_argument("--app", default=os.environ.get("VEGA_APP", "http://localhost:8771"))
+    ap.add_argument("--mobile", default=os.environ.get("VEGA_MOBILE", "http://localhost:8774"))
     ap.add_argument("--console", default=os.environ.get("VEGA_CONSOLE", "http://localhost:8772"))
     ap.add_argument("--tests", default=os.environ.get("VEGA_TESTS", "http://localhost:8773"))
     Handler.args = ap.parse_args()

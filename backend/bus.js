@@ -14,7 +14,7 @@
   const ENV = window.VEGA_ENV || {}, ver = {};
   const call = (method, path, body, headers) => { const x = new XMLHttpRequest(); x.open(method, ENV.api + path, false); Object.keys(headers || {}).forEach((h) => x.setRequestHeader(h, headers[h])); x.send(body == null ? null : body); return x; };
   let api = false; if (ENV.api) { try { api = call('GET', '/health').status === 200; } catch (e) {} if (!api) console.warn('Vega: backend service at ' + ENV.api + ' did not answer. Falling back to browser storage; the app and console will not be linked.'); }
-  let snapMem = null, snapSeen = false, conflicts = 0;
+  let snapMem = null, snapSeen = false, conflicts = 0; const watchers = [];
 
   const fresh = () => ({
     v: 1, born: Date.now(), seq: 1000,
@@ -75,12 +75,20 @@
         if (unsaved && mem) { push(mem, true); return; } // backend was unreachable: retry the pending write
         let v; try { v = JSON.parse(call('GET', '/v1/ver').responseText); } catch (e) { return; }
         if ((v[SNAP] || 0) !== (ver[SNAP] || 0)) { readSnap(); subs.forEach((f) => { try { f(true); } catch (e) { console.error(e); } }); }
+        watchers.forEach(([k, f]) => { if ((v[k] || 0) !== (ver[k] || 0)) { try { f(); } catch (e) { console.error(e); } } });
         if ((v[KEY] || 0) !== (ver[KEY] || 0)) { mem = load(); return true; }
         return;
       }
       if (unsaved) return; const raw = localStorage.getItem(KEY); if (raw !== last) { last = raw; mem = load(); return true; }
     },
     mode: () => (api ? 'split' : 'single'), env: ENV, conflicts: () => conflicts,
+    // other documents kept in the backend service in split mode, such as the customer's account shared by the mobile and desktop apps
+    doc: {
+      on: () => api,
+      get(key) { try { const x = call('GET', '/v1/kv/' + key); ver[key] = +x.getResponseHeader('ETag') || 0; return x.status === 200 ? x.responseText : null; } catch (e) { return null; } },
+      put(key, text) { try { const x = call('PUT', '/v1/kv/' + key, text); if (x.status === 200) ver[key] = +x.getResponseHeader('ETag') || 0; return x.status === 200; } catch (e) { return false; } },
+      watch(key, fn) { watchers.push([key, fn]); }, // fn runs when another site has changed the document
+    },
     id: (s, p) => p + (++s.seq),
     ev(s, sys, type, text, o = {}) { const e = { id: ++s.seq, ts: Date.now(), sys, type, text, cid: o.cid || VB.CID }; if (o.trace) e.trace = o.trace; if (o.st) e.st = o.st; if (o.who) e.who = o.who; s.events.unshift(e); return e; },
     trace: {

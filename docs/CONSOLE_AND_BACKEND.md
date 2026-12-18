@@ -9,7 +9,8 @@ Run locally with `./vega start`. Each part is its own project with its own envir
 | Project | Address |
 |---|---|
 | Backend service | http://localhost:8770 |
-| Customer app | http://localhost:8771/ |
+| Customer desktop app | http://localhost:8771/ |
+| Customer mobile app | http://localhost:8774/mobile/ |
 | Console | http://localhost:8772/ |
 | Test runner | http://localhost:8773/tests/ |
 
@@ -161,7 +162,8 @@ Notes from desk research, for positioning only. Vendor names and regulatory item
 - Each site asks the backend once a second whether anything changed, and reloads only when it has.
 - The backend keeps its data in `services/backend/data/state.json`, so it survives a restart.
 - If the backend stops, both sites keep working from memory and send the pending write when it returns.
-- Mission control embeds the app site in a frame. The console cannot reach inside that frame; it sees the app's activity only through the backend, like any other system would.
+- The customer's account (cash, holdings, orders, settings) is also kept in the backend, so the mobile app and the desktop app are one account. If both are used in the same second, the later save wins.
+- Mission control embeds the mobile app site in a frame. The console cannot reach inside that frame; it sees the app's activity only through the backend, like any other system would.
 
 ## Files
 
@@ -173,7 +175,8 @@ js/views-support.js   Help and support in the app
 console/              the console: index.html, kit.js (framework, permissions), seed.js (sample book), v-*.js (30 screens)
 tests/                automated test suite (see docs/TEST_REPORT.md)
 services/backend/     the backend service: server.py, test_server.py, data/
-services/app|console|tests/   one small server per site
+services/desktop|mobile|console|tests/   one small server per site
+mobile/               phone-frame page for the mobile site
 vega                  launcher: setup, start, stop, status, test, reset
 env.js                addresses of the other systems (empty on the single-site demo)
 ```
