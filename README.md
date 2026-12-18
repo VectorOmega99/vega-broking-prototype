@@ -53,3 +53,7 @@ js/app.js             router and live updates
 ## Limits
 
 Prices, fundamentals, news, funds and IPOs are sample data. Margins and charges are simplified. Copilot is rules-based. Nothing here is investment advice.
+
+## Guide mode
+
+Every screen opens with a Guide panel: what the screen does, why it matters, and how it compares with other apps. Each comparison is tagged "Only in Vega", "Better here" or "Standard elsewhere too". Use Next / Back in the panel to tour all screens in order, or switch it off with the Guide button in the top bar. The text lives in `js/guide.js`.

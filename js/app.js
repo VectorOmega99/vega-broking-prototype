@@ -8,7 +8,7 @@
   app.render = (keep) => {
     const v = V.views[app.cur.name], top = main.scrollTop;
     const ae = document.activeElement, fid = ae && main.contains(ae) && ae.id ? ae.id : null, ss = fid && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null;
-    main.innerHTML = `<div id="demo-bar"></div>` + v.render(app.cur.p);
+    main.innerHTML = `<div id="demo-bar"></div>` + V.guide.html(app.cur) + v.render(app.cur.p);
     app.demoBar();
     if (v.mount) v.mount(main, app.cur.p);
     if (keep) { main.scrollTop = top; if (fid) { const el = document.getElementById(fid); if (el) { el.focus(); try { if (ss) el.setSelectionRange(ss[0], ss[1]); } catch (e) {} } } } else main.scrollTop = 0;

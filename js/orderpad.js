@@ -53,6 +53,7 @@
         ${pro ? `<div class="row sp"><span class="small muted">Validity</span>${ui.seg([['DAY', 'Day'], ['IOC', 'IOC']], op.validity, 'opVal')}</div>` : ''}
         <div id="op-sum" class="stack s">${summary()}</div>
         <div id="op-err"></div>
+        ${V.guide.ticket()}
       </div>
       <div class="op-f"><button class="btn ${buy ? 'buy' : 'sell'} block" data-act="opPlace" id="op-go" style="padding:13px">${buy ? 'Buy' : 'Sell'} ${op.qty || 0} ${opt ? V.esc(inst.short) : op.id}${V.state.paper ? ' (paper)' : ''}</button>
       <div class="small muted c" style="margin-top:6px">${pro ? 'Enter to place · Esc to close' : 'No real order is placed in this prototype'}</div></div>`, 'drawer', () => (op = null));

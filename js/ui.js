@@ -49,6 +49,7 @@
           <span class="hide-m">${ui.seg([['lite', 'Lite'], ['pro', 'Pro']], st.mode, 'setMode')}</span>
           <button class="pill ${st.paper ? 'paper' : ''} hide-m" data-act="togglePaper" title="Paper trading uses virtual money">${V.icon('flask', 14)}${st.paper ? 'Paper ON' : 'Paper'}</button>
           <button class="pill hide-m" data-act="go" data-to="funds">${V.icon('wallet', 14)}<span id="top-funds">${F.compact(V.store.avail())}</span></button>
+          <button class="pill ${st.guide === false ? '' : 'guide-on'}" data-act="guideToggle" title="Explains each screen: what it does, why it matters, how it compares">${V.icon('info', 14)}<span class="hide-m">Guide ${st.guide === false ? 'off' : 'on'}</span></button>
           <button class="iconbtn" data-act="notifs" aria-label="Notifications">${V.icon('bell')}${unread ? `<span class="dot">${unread}</span>` : ''}</button>
           <button class="iconbtn" data-act="toggleTheme" aria-label="Toggle theme">${V.icon(st.theme === 'dark' ? 'sun' : 'moon')}</button>
         </div>`;

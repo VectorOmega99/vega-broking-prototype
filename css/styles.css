@@ -232,3 +232,19 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 }
 @media(min-width:781px){.only-m{display:none!important}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* guide layer */
+.guide{margin:14px 20px 0;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--border));background:color-mix(in srgb,var(--accent) 7%,var(--surface));border-radius:12px;overflow:hidden}
+.guide.in{margin:10px 0 0}
+.guide.in summary{cursor:pointer;padding:9px 12px;display:flex;align-items:center;gap:8px;font-size:13px}
+.g-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;flex-wrap:wrap}
+.g-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:none;border:0;color:inherit;font:inherit;cursor:pointer;text-align:left;padding:0}
+.g-b{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:18px;padding:4px 14px 14px;border-top:1px solid var(--border);padding-top:12px}
+.g-b.one{grid-template-columns:1fr;gap:8px}
+.g-b h4{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 5px;font-weight:700}
+.g-b p{margin:0;font-size:13px;line-height:1.5}
+.g-vs{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:start;font-size:13px;line-height:1.45;margin-bottom:6px}
+.g-vs .badge{justify-self:start;white-space:nowrap}
+.g-f{padding:0 14px 12px}
+.pill.guide-on{border-color:var(--accent);color:var(--accent)}
+@media(max-width:900px){.g-b{grid-template-columns:1fr;gap:12px}.guide{margin:10px 12px 0}.g-vs{grid-template-columns:1fr;gap:3px}}
