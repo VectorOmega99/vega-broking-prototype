@@ -70,6 +70,13 @@ Each entry gives what it does, where to find it, why it helps, and how others ha
 - **Why it helps:** SEBI found loss-making intraday traders paid a further 57% of their losses as costs (FY23). Ancillary fees are a leading complaint against several brokers.
 - **Elsewhere:** most offer a separate brokerage calculator or a charges link; a live break-even figure on the ticket was not found.
 
+**B1a. MTF · Pay later** — *MTF in the main menu; "Pay later / MTF" on the order ticket in both Lite and Pro*
+- Buy delivery shares paying 20% to 40% of the value; Vega funds the rest at one flat 12.99% a year. The screen shows the amount borrowed, interest per day and accrued, P&L net of interest, the margin-call price on every position, a planner comparing the same money with and without borrowing, eligible stocks with leverage, and one-tap "Take delivery" to stop interest.
+- Safeguards: a borrowing cap the investor sets (default 30% of account value, enforced on every MTF order, 24 hours to raise), MTF losses count towards the daily loss limit, no interest-free teaser, MTF is never pre-selected or promoted.
+- **Why it helps:** MTF is a loan that multiplies losses and charges interest daily. It is also one of a broker's main income lines (interest spread plus brokerage), so the broker gains when customers borrow more. The screen states that conflict and what Vega would earn.
+- **Elsewhere:** MTF is standard at Zerodha, Groww, Upstox, Angel One and Dhan, typically 3× to 5×. Published rates conflict between sources and several brokers use slabs; Zerodha's support page states 0.04% a day (about 14.6% a year). A customer-set borrowing cap with a delay to raise it, and P&L shown after interest, were not found.
+- **Simplified in the prototype:** leverage is modelled from company size, not exchange VaR and ELM; interest accrues on elapsed time; no pledge of existing holdings as margin, no forced liquidation.
+
 **B2. Calculators** — *Tools → Calculators*
 - Round-trip cost, position size from risk, and MTF carry cost including what a 10% fall does to the investor's own money.
 - **Elsewhere:** MTF rates run from about 9.7% to 18% a year across Indian brokers; none found that shows carry cost and the effect of leverage this plainly.

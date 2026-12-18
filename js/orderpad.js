@@ -20,6 +20,7 @@
       <div class="card flat" style="padding:12px">
         <div class="dl"><span>Order value</span><b>${F.inr(val)}</b></div>
         <div class="dl"><span>${op.product === 'CNC' ? 'Funds needed' : 'Margin needed'}</span><b>${F.inr(need + ch.total)}</b></div>
+        ${op.product === 'MTF' && op.side === 'BUY' && o.qty ? `<div class="dl"><span>You pay now (${Math.round(V.mtf.mp(op.id) * 100)}%)</span><b>${F.inr(val * V.mtf.mp(op.id), 0)}</b></div><div class="dl"><span>Vega lends you</span><b>${F.inr(val * (1 - V.mtf.mp(op.id)), 0)}</b></div><div class="dl"><span>Interest (${(V.mtf.rate * 100).toFixed(2)}% a year)</span><b class="down">${F.inr(val * (1 - V.mtf.mp(op.id)) * V.mtf.rate / 365)} a day</b></div><div class="dl"><span>Margin call if price falls to</span><b>${F.inr(V.mtf.callPx({ id: op.id, avg: p }))}</b></div>` : ''}
         <div class="dl"><span>Available</span><b class="${avail < need + ch.total ? 'down' : ''}">${F.inr(Math.max(0, avail))}</b></div>
         <details><summary class="dl" style="cursor:pointer"><span>All-in charges ▾</span><b>${F.inr(ch.total)}</b></summary>
           <div class="small" style="padding:4px 0 2px">${[['Brokerage', ch.brokerage], ['STT', ch.stt], ['Exchange txn', ch.txn], ['SEBI fee', ch.sebi], ['Stamp duty', ch.stamp], ['GST', ch.gst], ['DP charge', ch.dp]].map(([l, v]) => `<div class="dl" style="padding:2px 0"><span>${l}</span><span>${F.inr(v)}</span></div>`).join('')}</div></details>
@@ -31,7 +32,7 @@
 
   function render() {
     const inst = V.inst(op.id), q = V.mkt.q(op.id), pro = V.state.mode === 'pro', opt = inst.kind === 'OPT', buy = op.side === 'BUY';
-    const prods = opt ? [['NRML', pro ? 'NRML' : 'Carry forward'], ['MIS', 'Intraday']] : pro ? [['CNC', 'Delivery'], ['MIS', 'Intraday'], ['MTF', 'MTF 4×']] : [['CNC', 'Delivery'], ['MIS', 'Intraday']];
+    const prods = opt ? [['NRML', pro ? 'NRML' : 'Carry forward'], ['MIS', 'Intraday']] : [['CNC', 'Delivery'], ['MIS', 'Intraday']].concat(V.mtf.eligible(op.id) ? [['MTF', `${pro ? 'MTF' : 'Pay later'} ${F.num(V.mtf.lev(op.id), 1).replace('.0', '')}×`]] : []);
     const types = pro ? [['MKT', 'Market'], ['LMT', 'Limit'], ['SL', 'SL'], ['SLM', 'SL-M']] : [['MKT', 'Market'], ['LMT', 'Limit']];
     const lots = opt ? Math.round((+op.qty || 0) / inst.lot) : 0;
     V.modal.open(`

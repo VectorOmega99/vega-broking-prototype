@@ -67,3 +67,7 @@ Vega is an installable web app (PWA): no app store, it installs from the browser
 - Or open More → Install the app inside Vega.
 
 On phones the layout switches to a bottom tab bar, dialogs and the order ticket become bottom sheets, and the Guide shrinks to a compact card that opens a sheet. Files: `manifest.webmanifest`, `sw.js`, `js/pwa.js`, `icons/`.
+
+## MTF (pay later)
+
+MTF has its own screen in the main menu and is on the order ticket in both Lite and Pro. It shows the amount borrowed, interest per day and accrued, P&L after interest, the margin-call price, a planner and eligible stocks. A borrowing cap (default 30% of account value) is enforced on every MTF order. Code: `js/views-mtf.js` and `V.mtf` in `js/store.js`. The model is simplified: leverage comes from company size, not exchange VaR/ELM.

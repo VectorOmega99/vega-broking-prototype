@@ -31,7 +31,7 @@
   function pfCard() {
     const s = S.sum(), ser = pfSeries();
     return `<div class="row sp wrap" style="align-items:flex-start"><div>${ui.kpi(V.state.paper ? 'Paper account value' : 'Total account value', F.inr(s.total), '', 'big')}
-      <div class="row wrap" style="margin-top:8px;gap:18px"><div class="kpi"><small>Today</small><span class="b ${F.cls(s.day + s.pos)}">${F.sinr(s.day + s.pos, 0)} (${F.pct(s.dayp)})</span></div><div class="kpi"><small>Overall return</small><span class="b ${F.cls(s.pnl)}">${F.sinr(s.pnl, 0)} (${F.pct(s.pnlp)})</span></div><div class="kpi"><small>Invested</small><span class="b">${F.compact(s.inv + S.mfInv())}</span></div><div class="kpi"><small>Cash available</small><span class="b">${F.compact(s.avail)}</span></div></div></div>
+      <div class="row wrap" style="margin-top:8px;gap:18px"><div class="kpi"><small>Today</small><span class="b ${F.cls(s.day + S.posDay())}">${F.sinr(s.day + S.posDay(), 0)} (${F.pct(((s.day + S.posDay()) / Math.max(1, s.total - s.day - S.posDay())) * 100)})</span></div><div class="kpi"><small>Overall return</small><span class="b ${F.cls(s.pnl)}">${F.sinr(s.pnl, 0)} (${F.pct(s.pnlp)})</span></div><div class="kpi"><small>Invested</small><span class="b">${F.compact(s.inv + S.mfInv())}</span></div><div class="kpi"><small>Cash available</small><span class="b">${F.compact(s.avail)}</span></div></div></div>
       <div>${ser ? V.spark(ser, 170, 64) + '<div class="small muted r">Equity, last month</div>' : ''}</div></div>`;
   }
 

@@ -84,6 +84,7 @@
     ['Tax planner: ₹1.25L LTCG limit and loss harvesting', 'Actionable, inside the portfolio', 'y', 'p', 'n', 'n', 'n', 'n', 'p', 'p'],
     ['Family view and goal planning', '', 'y', 'p', 'n', 'n', 'n', 'n', 'n', 'p'],
     ['Protection from yourself'],
+    ['MTF with a borrowing cap, margin-call price and P&L after interest', 'All offer MTF; the cap, daily rupee interest and one-tap delivery are the difference', 'y', 'p', 'p', 'p', 'p', 'p', 'p', 'p'],
     ['F&O unlocked by a comprehension check, not a tick-box', 'With the latest SEBI loss data', 'y', 'p', 'p', 'p', 'p', 'p', 'p', 'p'],
     ['User-set hard limits: daily loss, order count, kill switch', 'Loosening takes 12–24 hours', 'y', 'p', 'n', 'n', 'n', 'p', 'n', 'p'],
     ['Automatic trading journal with behaviour insights', 'Disposition effect, overtrading, cost drag', 'y', 'p', 'n', 'n', 'n', 'n', 'n', 'n'],

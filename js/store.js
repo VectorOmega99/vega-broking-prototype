@@ -19,12 +19,12 @@
     demoTrades.sort((a, b) => a.ts - b.ts);
     return {
       v: 1, onboarded: false, persona: null, mode: 'lite', theme: 'dark', paper: false,
-      fnoOk: false, kill: false, killUntil: 0, risk: { maxLoss: 5000, maxOrders: 25, cooloff: true },
+      fnoOk: false, kill: false, killUntil: 0, risk: { maxLoss: 5000, maxOrders: 25, cooloff: true, mtfCap: 30 },
       acct: {
         live: {
           cash: 184250.4,
           holdings: [H('RELIANCE', 40, 1310, 420), H('HDFCBANK', 120, 905, 510), H('INFY', 60, 1540, 300), H('ITC', 300, 436, 200), H('TCS', 15, 3610, 150), H('BEL', 200, 298, 460), H('TATAPOWER', 150, 412, 90), H('SBIN', 80, 760, 380), H('TITAN', 10, 3420, 610), H('COALINDIA', 100, 410, 45)],
-          positions: [], orders: [], trades: demoTrades, gtts: [], ledger: [{ ts: ago(30), t: 'Funds added via UPI', a: 150000 }, { ts: ago(12), t: 'Dividend — ITC', a: 1950 }, { ts: ago(5), t: 'Funds added via UPI', a: 50000 }],
+          positions: [{ key: 'HAL|MTF', id: 'HAL', product: 'MTF', qty: 12, avg: 4480, realized: 0, ts: ago(9), its: ago(9), int0: 0 }], orders: [], trades: demoTrades, gtts: [], ledger: [{ ts: ago(30), t: 'Funds added via UPI', a: 150000 }, { ts: ago(12), t: 'Dividend — ITC', a: 1950 }, { ts: ago(5), t: 'Funds added via UPI', a: 50000 }],
         },
         paper: { cash: 1000000, holdings: [], positions: [], orders: [], trades: [], gtts: [], ledger: [] },
       },
@@ -61,13 +61,44 @@
     return { brokerage, stt, txn, sebi, stamp, gst, dp, total: brokerage + stt + txn + sebi + stamp + gst + dp };
   };
 
+  // ---------- MTF (margin trading facility): simplified model ----------
+  const DAYMS = 864e5;
+  V.mtf = {
+    rate: 0.1299, // flat, per year, on the funded amount only
+    eligible: (id) => { const x = V.SMAP[id]; return !!x && V.inst(id).kind === 'EQ'; },
+    mp: (id) => { const m = (V.SMAP[id] || {}).mcap || 0; return m >= 500000 ? 0.2 : m >= 100000 ? 0.25 : m >= 30000 ? 0.3 : 0.4; }, // your share of the purchase
+    lev: (id) => 1 / V.mtf.mp(id),
+    funded: (p) => Math.abs(p.qty) * p.avg * (1 - V.mtf.mp(p.id)),
+    own: (p) => Math.abs(p.qty) * p.avg * V.mtf.mp(p.id),
+    perDay: (p) => (V.mtf.funded(p) * V.mtf.rate) / 365,
+    days: (p) => (Date.now() - (p.its || p.ts || Date.now())) / DAYMS,
+    accrued: (p) => (p.int0 || 0) + V.mtf.perDay(p) * V.mtf.days(p),
+    callPx: (p) => { const m = V.mtf.mp(p.id); return (p.avg * (1 - m)) / (1 - m / 2); }, // your equity falls to half the initial margin
+    list: () => S.book().positions.filter((p) => p.product === 'MTF' && p.qty > 0),
+    sum: () => { const ps = V.mtf.list(); return { n: ps.length, funded: V.sum(ps, V.mtf.funded), own: V.sum(ps, V.mtf.own), perDay: V.sum(ps, V.mtf.perDay), accrued: V.sum(ps, V.mtf.accrued), value: V.sum(ps, (p) => p.qty * V.mkt.q(p.id).ltp), pnl: V.sum(ps, (p) => p.qty * (V.mkt.q(p.id).ltp - p.avg)) }; },
+    cap: () => { const r = V.state.risk; if (r.mtfCapNext && Date.now() >= r.mtfCapNext.at) { r.mtfCap = r.mtfCapNext.v; delete r.mtfCapNext; S.save(); } return r.mtfCap == null ? 30 : r.mtfCap; },
+    limit: () => (S.sum().total * V.mtf.cap()) / 100,
+    setCap: (v) => { const r = V.state.risk, cur = V.mtf.cap(); if (v <= cur) { r.mtfCap = v; delete r.mtfCapNext; } else r.mtfCapNext = { v, at: Date.now() + DAYMS }; S.save(); return v <= cur; },
+    convert: (key) => {
+      const b = S.book(), p = b.positions.find((x) => x.key === key); if (!p || p.qty <= 0) return { ok: false, msg: 'Position not found.' };
+      const cost = p.qty * p.avg, int = V.mtf.accrued(p), free = S.avail() + V.mtf.own(p);
+      if (cost + int > free + 0.01) return { ok: false, msg: `You need ${V.fmt.inr(cost + int, 0)} to take delivery; ${V.fmt.inr(Math.max(0, free), 0)} is free.` };
+      b.cash -= cost + int; const h = b.holdings.find((x) => x.s === p.id);
+      if (h) { h.avg = (h.avg * h.qty + cost) / (h.qty + p.qty); h.qty += p.qty; } else b.holdings.push({ s: p.id, qty: p.qty, avg: p.avg, ts: p.ts || Date.now() });
+      if (int > 0.005) b.ledger.push({ ts: Date.now(), t: `MTF interest — ${p.id}`, a: -V.r2(int) });
+      b.ledger.push({ ts: Date.now(), t: `MTF converted to delivery — ${p.id}`, a: -V.r2(cost) });
+      b.positions = b.positions.filter((x) => x !== p);
+      S.notify(`${p.id} converted to delivery`, `Paid ${V.fmt.inr(cost + int, 0)} including ${V.fmt.inr(int)} interest. No further interest is charged.`, 'ok'); S.save(); V.emit('book'); return { ok: true };
+    },
+  };
+
   // ---------- margin ----------
   S.marginFor = (positions) => {
     let m = 0; const groups = {};
     positions.forEach((p) => {
       if (!p.qty) return; const inst = V.inst(p.id);
       if (inst.kind === 'OPT') (groups[inst.u] = groups[inst.u] || []).push({ id: p.id, side: Math.sign(p.qty), qty: Math.abs(p.qty), price: p.avg });
-      else m += Math.abs(p.qty) * p.avg * (p.product === 'MTF' ? 0.25 : 0.2);
+      else m += Math.abs(p.qty) * p.avg * (p.product === 'MTF' ? V.mtf.mp(p.id) : 0.2);
     });
     Object.values(groups).forEach((legs) => { m += V.opt.analyze(legs).required; });
     return m;
@@ -94,6 +125,7 @@
   S.invested = () => V.sum(S.book().holdings, (h) => h.qty * h.avg);
   S.holdDay = () => V.sum(S.book().holdings, (h) => h.qty * (V.mkt.q(h.s).ltp - V.mkt.q(h.s).prev));
   S.posPnl = () => V.sum(S.book().positions, (p) => p.qty * (V.mkt.q(p.id).ltp - p.avg) + p.realized);
+  S.posDay = () => { const d0 = new Date(); d0.setHours(0, 0, 0, 0); return V.sum(S.book().positions, (p) => { const q = V.mkt.q(p.id); return (p.ts || 0) < d0.getTime() ? p.qty * (q.ltp - q.prev) : p.qty * (q.ltp - p.avg) + p.realized; }); };
   S.mfVal = () => (V.state.paper ? 0 : V.sum(V.state.mf, (m) => m.units * V.FUNDS.find((f) => f.id === m.id).nav));
   S.mfInv = () => (V.state.paper ? 0 : V.sum(V.state.mf, (m) => m.invested));
   S.todayTrades = () => { const d0 = new Date(); d0.setHours(0, 0, 0, 0); return S.book().trades.filter((t) => t.ts >= d0.getTime() && !t.demo); };
@@ -109,6 +141,7 @@
     if (stt.paper) return null;
     if (stt.kill && (inst.kind === 'OPT' || o.product === 'MIS')) return 'Kill switch is ON — new intraday and F&O positions are blocked. Exits are always allowed.';
     if (inst.kind === 'OPT' && !stt.fnoOk) return 'F&O is not activated. Open the F&O tab and complete the risk check first.';
+    if (o.product === 'MTF' && o.side === 'BUY') { const px = o.price || V.mkt.q(o.id).ltp, add = px * o.qty * (1 - V.mtf.mp(o.id)), lim = V.mtf.limit(), cur = V.mtf.sum().funded; if (cur + add > lim + 1) return `MTF borrowing cap reached (your own guardrail): ${V.fmt.inr(cur + add, 0)} would exceed ${V.mtf.cap()}% of your account (${V.fmt.inr(lim, 0)}).`; }
     if (stt.risk.maxOrders && S.todayOrders().length >= stt.risk.maxOrders) return `Daily order limit of ${stt.risk.maxOrders} reached (your own guardrail). Exits are still allowed.`;
     if (stt.risk.maxLoss && o.product !== 'CNC' && S.posPnl() <= -stt.risk.maxLoss) return `Daily loss limit of ${V.fmt.inr(stt.risk.maxLoss, 0)} hit (your own guardrail). New positions unlock tomorrow.`;
     return null;
@@ -126,7 +159,7 @@
       if (o.side === 'SELL') { const pos = S.book().positions.find((p) => p.id === o.id && p.qty > 0); if (!pos) out.push({ k: 'warn', t: 'Selling options has unlimited or very large risk unless hedged. Consider a spread — margin drops sharply too.' }); }
       if (o.type === 'MKT' && q.spread / q.ltp > 0.02) out.push({ k: 'warn', t: `Wide bid-ask spread (~${(q.spread / q.ltp * 100).toFixed(1)}% of premium, ≈ ${V.fmt.inr(q.spread * o.qty, 0)}). A limit order is safer.` });
     }
-    if (o.product === 'MTF') out.push({ k: 'info', t: `Pay-later carries interest ≈ ${V.fmt.inr(val * 0.75 * 0.1299 / 365, 0)}/day on the funded ${V.fmt.inr(val * 0.75, 0)}. Losses are magnified 4×.` });
+    if (o.product === 'MTF' && o.side === 'BUY') { const f = val * (1 - V.mtf.mp(o.id)); out.push({ k: 'info', t: `You are borrowing ${V.fmt.inr(f, 0)}. Interest is ${V.fmt.inr(f * V.mtf.rate / 365)} a day until you sell or take delivery, and gains and losses on your own money are multiplied ${V.fmt.num(V.mtf.lev(o.id), 1)}×.` }); }
     if (o.product === 'MIS' && inst.kind === 'EQ') out.push({ k: 'info', t: 'SEBI study: 7 in 10 intraday equity traders lost money in FY23. Position auto-squares off at 3:20 pm.' });
     const tr = S.todayTrades(); const hr = tr.filter((t) => t.ts > Date.now() - 36e5).length;
     if (hr >= 6) out.push({ k: 'warn', t: `${hr} trades in the last hour. Overtrading is the most common reason active traders underperform.` });
@@ -147,6 +180,7 @@
       const key = o.id + '|' + o.product; let p = b.positions.find((x) => x.key === key);
       if (!p) { p = { key, id: o.id, product: o.product, qty: 0, avg: 0, realized: 0, ts: Date.now() }; b.positions.push(p); }
       const sq = o.side === 'BUY' ? o.qty : -o.qty;
+      if (o.product === 'MTF') { const acc = p.qty > 0 ? V.mtf.accrued(p) : 0, part = o.side === 'SELL' && p.qty > 0 ? acc * Math.min(1, o.qty / p.qty) : 0; if (part > 0.005) { b.cash -= part; b.ledger.push({ ts: Date.now(), t: `MTF interest — ${o.id}`, a: -V.r2(part) }); o.interest = part; } p.int0 = acc - part; p.its = Date.now(); }
       if (p.qty === 0 || Math.sign(p.qty) === Math.sign(sq)) { p.avg = (p.avg * Math.abs(p.qty) + px * o.qty) / (Math.abs(p.qty) + o.qty); p.qty += sq; }
       else { const closing = Math.min(Math.abs(p.qty), o.qty); pnl = (px - p.avg) * closing * Math.sign(p.qty); p.realized += pnl; b.cash += pnl; p.qty += sq; if (o.qty > closing) p.avg = px; }
     }
@@ -169,6 +203,7 @@
     if ((o.type === 'LMT' || o.type === 'SL') && !(o.price > 0)) return { ok: false, msg: 'Enter a limit price.' };
     if ((o.type === 'SL' || o.type === 'SLM') && !(o.trigger > 0)) return { ok: false, msg: 'Enter a trigger price.' };
     if (o.product === 'CNC' && o.side === 'SELL') { const h = b.holdings.find((x) => x.s === o.id); const pend = V.sum(b.orders.filter((x) => x.status === 'OPEN' && x.id === o.id && x.side === 'SELL' && x.product === 'CNC'), (x) => x.qty); if (!h || h.qty - pend < o.qty) return { ok: false, msg: `You hold ${h ? h.qty - pend : 0} free shares of ${o.id}. To short-sell, use Intraday.` }; }
+    if (o.product === 'MTF') { if (!V.mtf.eligible(o.id)) return { ok: false, msg: 'MTF is available on eligible stocks only.' }; const mp = b.positions.find((x) => x.key === o.id + '|MTF'); if (o.side === 'SELL' && (!mp || mp.qty < o.qty)) return { ok: false, msg: `You hold ${mp ? Math.max(0, mp.qty) : 0} MTF shares of ${o.id}. MTF cannot be used to short-sell.` }; }
     const need = S.required(o, px) + V.charges(o, px).total;
     if (need > S.avail() + 0.01) return { ok: false, msg: `Insufficient funds. Need ${V.fmt.inr(need)}, available ${V.fmt.inr(Math.max(0, S.avail()))}.`, funds: true };
     b.orders.push(o);
