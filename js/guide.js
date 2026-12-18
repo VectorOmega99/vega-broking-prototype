@@ -43,6 +43,7 @@
   const TOUR = ['home', 'stock', 'orders', 'portfolio/holdings', 'portfolio/positions', 'portfolio/analytics', 'portfolio/tax', 'portfolio/family', 'funds', 'fno/gate', 'fno/chain', 'fno/builder', 'fno/pulse', 'fno/scalper', 'invest/mf', 'invest/baskets', 'invest/ipo', 'invest/bonds', 'invest/global', 'invest/sips', 'screener', 'tools', 'tools/journal', 'tools/risk', 'tools/backtest', 'tools/paper', 'tools/alerts', 'tools/baskets', 'tools/calc', 'tools/goals', 'copilot', 'learn', 'profile', 'why'];
   const TAG = { only: ['ok', 'Only in Vega'], better: ['info', 'Better here'], same: ['', 'Standard elsewhere too'] };
   const locked = () => !V.state.fnoOk && !V.state.paper;
+  const mob = () => matchMedia('(max-width:780px)').matches;
 
   V.guide = {
     data: G,
@@ -56,11 +57,20 @@
     },
     route: (k) => (k === 'stock' ? 'stock/RELIANCE' : k === 'fno/gate' ? 'fno' : k),
     tags: (vs) => vs.map(([k, t]) => `<div class="g-vs"><span class="badge ${TAG[k][0]}">${TAG[k][1]}</span><span>${t}</span></div>`).join(''),
+    ctx(cur) {
+      const k = this.key(cur), g = G[k]; if (!g) return null;
+      const seq = TOUR.filter((x) => (x === 'fno/gate' ? locked() : true)), i = seq.indexOf(k);
+      return { k, g, seq, i, prev: i > 0 ? seq[i - 1] : null, next: i >= 0 && i < seq.length - 1 ? seq[i + 1] : null };
+    },
     html(cur) {
       const st = V.state; if (st.guide === false) return '';
-      const k = this.key(cur), g = G[k]; if (!g) return '';
-      let seq = TOUR.filter((x) => (x === 'fno/gate' ? locked() : true)), i = seq.indexOf(k);
-      const prev = i > 0 ? seq[i - 1] : null, next = i >= 0 && i < seq.length - 1 ? seq[i + 1] : null;
+      const c = this.ctx(cur); if (!c) return '';
+      const { k, g, seq, i, prev, next } = c;
+      if (mob()) {
+        const lead = g.vs.find((x) => x[0] !== 'same') || g.vs[0];
+        return `<div class="guide m"><button class="g-m" data-act="guideSheet"><span class="g-m1">${V.icon('info', 15)}<b>${g.t}</b>${i >= 0 ? `<small>${i + 1}/${seq.length}</small>` : ''}<span class="badge ${TAG[lead[0]][0]}">${TAG[lead[0]][1]}</span></span><span class="g-m2">${lead[1]}</span><span class="g-m3">Tap to see what this screen does, why it matters and how it compares</span></button>
+          <div class="g-n">${prev ? `<button class="btn sm" data-act="guideGo" data-k="${prev}" aria-label="Back to ${G[prev].t}">${V.icon('back', 14)}</button>` : ''}${next ? `<button class="btn sm primary grow" data-act="guideGo" data-k="${next}">${k === 'fno/gate' ? 'Unlock for demo: ' : 'Next: '}${G[next].t} ${V.icon('chev', 14)}</button>` : `<button class="btn sm grow" data-act="guideGo" data-k="home">Back to start</button>`}<button class="btn sm" data-act="guideOff" aria-label="Turn guide off">${V.icon('x', 14)}</button></div></div>`;
+      }
       const open = st.guideOpen !== false;
       return `<div class="guide ${open ? '' : 'min'}"><div class="g-h"><button class="g-t" data-act="guideFold">${V.icon('info', 16)}<b>Guide · ${g.t}</b>${i >= 0 ? `<span class="muted small">Screen ${i + 1} of ${seq.length}</span>` : ''}<span class="muted small">${open ? 'Hide details' : 'Show what, why and how it compares'}</span></button>
         <div class="row">${prev ? `<button class="btn xs" data-act="guideGo" data-k="${prev}">${V.icon('back', 13)} ${G[prev].t}</button>` : ''}${next ? `<button class="btn xs primary" data-act="guideGo" data-k="${next}">${k === 'fno/gate' ? 'Unlock for the demo and continue: ' : 'Next: '}${G[next].t} ${V.icon('chev', 13)}</button>` : ''}<button class="iconbtn" style="width:28px;height:28px" data-act="guideOff" title="Turn guide off">${V.icon('x', 15)}</button></div></div>
@@ -71,6 +81,13 @@
   V.actions.guideFold = () => { V.state.guideOpen = V.state.guideOpen === false; V.store.save(); V.app.refresh(); };
   V.actions.guideOff = () => { V.state.guide = false; V.store.save(); V.shell.top(); V.app.refresh(); V.toast('<b>Guide off</b><br>Turn it back on with the Guide button in the top bar.', 'info'); };
   V.actions.guideToggle = () => { V.state.guide = V.state.guide === false; V.state.guideOpen = true; V.store.save(); V.shell.top(); V.app.refresh(); };
-  V.actions.guideGo = (d) => { if (d.k.startsWith('fno/') && d.k !== 'fno/gate' && locked()) { V.state.fnoOk = true; V.store.save(); V.shell.side(); V.toast('<b>F&O unlocked for the demo</b><br>A real account would need all three answers.', 'info'); } if (d.k === 'fno/scalper' && V.state.mode !== 'pro') { V.state.mode = 'pro'; V.store.save(); V.shell.render(); } const to = '#/' + V.guide.route(d.k); if (location.hash === to) V.app.refresh(); else location.hash = to; };
+  V.actions.guideSheet = () => {
+    const c = V.guide.ctx(V.app.cur); if (!c) return; const { k, g, seq, i, prev, next } = c;
+    V.modal.open(`<div class="modal-h"><div><h2>${g.t}</h2>${i >= 0 ? `<small class="muted">Screen ${i + 1} of ${seq.length}</small>` : ''}</div><button class="iconbtn" data-act="closeModal" aria-label="Close">${V.icon('x')}</button></div>
+      <div class="g-b one sheet"><div><h4>What this screen does</h4><p>${g.what}</p></div><div><h4>Why it matters</h4><p>${g.why}</p></div><div><h4>Compared with other apps</h4>${V.guide.tags(g.vs)}</div></div>
+      <div class="row" style="margin-top:14px">${prev ? `<button class="btn" data-act="guideGo" data-k="${prev}">${V.icon('back', 14)} Back</button>` : ''}${next ? `<button class="btn primary grow" data-act="guideGo" data-k="${next}">${k === 'fno/gate' ? 'Unlock for demo: ' : 'Next: '}${G[next].t}</button>` : `<button class="btn primary grow" data-act="closeModal">Done</button>`}</div>`);
+  };
+  V.actions.guideGo = (d) => { V.modal.close(); if (d.k.startsWith('fno/') && d.k !== 'fno/gate' && locked()) { V.state.fnoOk = true; V.store.save(); V.shell.side(); V.toast('<b>F&O unlocked for the demo</b><br>A real account would need all three answers.', 'info'); } if (d.k === 'fno/scalper' && V.state.mode !== 'pro') { V.state.mode = 'pro'; V.store.save(); V.shell.render(); } const to = '#/' + V.guide.route(d.k); if (location.hash === to) V.app.refresh(); else location.hash = to; };
   V.actions.guideSkipGate = () => { V.state.fnoOk = true; V.store.save(); V.shell.side(); V.app.refresh(); V.toast('<b>F&O unlocked for the demo</b><br>A real account would need all three answers.', 'info'); };
+  matchMedia('(max-width:780px)').addEventListener('change', () => { if (V.app && V.app.cur) V.app.refresh(); });
 })();

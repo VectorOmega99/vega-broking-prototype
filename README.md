@@ -57,3 +57,13 @@ Prices, fundamentals, news, funds and IPOs are sample data. Margins and charges 
 ## Guide mode
 
 Every screen opens with a Guide panel: what the screen does, why it matters, and how it compares with other apps. Each comparison is tagged "Only in Vega", "Better here" or "Standard elsewhere too". Use Next / Back in the panel to tour all screens in order, or switch it off with the Guide button in the top bar. The text lives in `js/guide.js`.
+
+## Mobile app
+
+Vega is an installable web app (PWA): no app store, it installs from the browser, opens full screen from the home screen and works offline.
+
+- iPhone / iPad (Safari): Share → Add to Home Screen → Add.
+- Android (Chrome): ⋮ menu → Install app.
+- Or open More → Install the app inside Vega.
+
+On phones the layout switches to a bottom tab bar, dialogs and the order ticket become bottom sheets, and the Guide shrinks to a compact card that opens a sheet. Files: `manifest.webmanifest`, `sw.js`, `js/pwa.js`, `icons/`.
