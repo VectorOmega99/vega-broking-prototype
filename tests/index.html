@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vega — test suite</title>
+<link rel="stylesheet" href="../css/styles.css">
+<link rel="stylesheet" href="tests.css">
+</head>
+<body>
+<div class="tw">
+  <header class="th">
+    <div><h1>Vega test suite</h1><p class="muted small">Runs in this browser against the real customer app and console. Your demo data is saved first and put back at the end.</p></div>
+    <div class="row"><select class="inp" id="t-only"><option value="">All 14 categories</option></select><button class="btn primary" id="t-run">Run</button><button class="btn" id="t-json" disabled>Download results</button></div>
+  </header>
+  <div id="t-sum"></div>
+  <div id="t-now" class="small muted"></div>
+  <div id="t-out"></div>
+  <details class="card" style="margin-top:14px" open><summary class="small"><b>Live frames</b> (the app and console under test)</summary><div id="t-frames"><iframe id="fa" title="Customer app under test"></iframe><iframe id="fc" title="Console under test"></iframe></div></details>
+</div>
+<script src="harness.js"></script>
+<script src="suite-a.js"></script>
+<script src="suite-b.js"></script>
+<script src="suite-c.js"></script>
+<script src="suite-d.js"></script>
+<script src="run.js"></script>
+</body>
+</html>

@@ -24,19 +24,19 @@
   ui.empty = (t, s = '', btn = '') => `<div class="empty"><b>${t}</b>${s}${btn ? `<div style="margin-top:12px">${btn}</div>` : ''}</div>`;
   ui.pl = (n, d = 2) => `<span class="${F.cls(n)}">${F.sinr(n, d)}</span>`;
   ui.pc = (n, d = 2) => `<span class="${F.cls(n)}">${F.pct(n, d)}</span>`;
-  ui.sw = (on, act, extra = '') => `<button class="switch ${on ? 'on' : ''}" role="switch" aria-checked="${!!on}" data-act="${act}" ${extra}></button>`;
+  ui.sw = (on, act, extra = '') => `<button class="switch ${on ? 'on' : ''}" role="switch" aria-checked="${!!on}" data-act="${act}" ${/aria-label/.test(extra) ? '' : `aria-label="${V.esc(act.replace(/([A-Z])/g, ' $1').toLowerCase())}"`} ${extra}></button>`;
   ui.banner = (kind, html, icon = 'info') => `<div class="banner ${kind}">${V.icon(icon, 16)}<div>${html}</div></div>`;
   ui.symRow = (s, right) => { const x = V.SMAP[s]; return `<div class="li click" data-act="go" data-to="stock/${s}"><div class="avatar">${s.slice(0, 2)}</div><div class="t"><b>${s}</b><small>${V.esc(x.n)}</small></div><div class="r">${right || `<b>${ui.q(s)}</b><br><small>${ui.q(s, 'chgp')}</small>`}</div></div>`; };
   ui.back = (to, label) => `<button class="btn sm ghost" data-act="go" data-to="${to}">${V.icon('back', 15)} ${label}</button>`;
 
   // ---------- shell ----------
-  const NAV = [['home', 'Home', 'home'], ['watchlist', 'Watchlist', 'list', 'only-m'], ['portfolio', 'Portfolio', 'pie'], ['orders', 'Orders', 'orders'], ['fno', 'F&O', 'bolt'], ['mtf', 'MTF', 'layers'], ['invest', 'Invest', 'sprout'], ['screener', 'Screener', 'filter'], ['tools', 'Tools', 'tools'], ['copilot', 'Copilot', 'spark'], ['learn', 'Learn', 'book'], ['why', 'Why Vega', 'trophy']];
+  const NAV = [['home', 'Home', 'home'], ['watchlist', 'Watchlist', 'list', 'only-m'], ['portfolio', 'Portfolio', 'pie'], ['orders', 'Orders', 'orders'], ['fno', 'F&O', 'bolt'], ['mtf', 'MTF', 'layers'], ['invest', 'Invest', 'sprout'], ['invest/ipo', 'IPO', 'trend'], ['screener', 'Screener', 'filter'], ['tools', 'Tools', 'tools'], ['copilot', 'Copilot', 'spark'], ['learn', 'Learn', 'book'], ['support', 'Help', 'info'], ['why', 'Why Vega', 'trophy']];
   V.shell = {
     render() { this.side(); this.top(); this.rail(); this.bottom(); document.documentElement.dataset.theme = V.state.theme; },
     side() {
       const cur = V.app ? V.app.cur.name : 'home', st = V.state;
       $('#side').innerHTML = `<div class="brand"><i>V</i>Vega<small>PROTO</small></div>` +
-        NAV.filter((n) => n[3] !== 'only-m').map(([k, l, ic]) => `<button class="nav ${cur === k ? 'on' : ''}" data-act="go" data-to="${k}">${V.icon(ic)}${l}${k === 'fno' && !st.fnoOk ? '<span class="tag">locked</span>' : ''}${k === 'copilot' ? '<span class="tag">AI</span>' : ''}</button>`).join('') +
+        NAV.filter((n) => n[3] !== 'only-m').map(([k, l, ic]) => `<button class="nav ${cur === k || (k === 'invest/ipo' && cur === 'invest' && V.app.cur.p[0] === 'ipo') ? 'on' : ''}" data-act="go" data-to="${k}">${V.icon(ic)}${l}${k === 'fno' && !st.fnoOk ? '<span class="tag">locked</span>' : ''}${k === 'copilot' ? '<span class="tag">AI</span>' : ''}</button>`).join('') +
         `<div class="side-sp"></div><button class="nav ${cur === 'funds' ? 'on' : ''}" data-act="go" data-to="funds">${V.icon('wallet')}Funds</button><button class="nav ${cur === 'profile' ? 'on' : ''}" data-act="go" data-to="profile">${V.icon('user')}Account</button>` +
         `<div class="side-note">Prototype. Prices, funds and news are simulated. No real orders are placed.</div>`;
     },
@@ -67,7 +67,7 @@
     },
   };
 
-  V.views.watchlist = { render: () => `<div class="page" style="padding-left:0;padding-right:0">${V.shell.watchHtml()}</div>` };
+  V.views.watchlist = { render: () => `<div class="page" style="padding-left:0;padding-right:0"><h1 class="sr-only">Watchlist</h1>${V.shell.watchHtml()}</div>` };
 
   V.actions.go = (d) => { V.modal.close(); location.hash = '#/' + d.to; };
   V.actions.buy = (d) => V.orderpad.open({ id: d.id, side: 'BUY' });
@@ -78,7 +78,7 @@
   V.actions.wlTab = (d) => { V.state.wl = +d.i; V.store.save(); V.shell.rail(); if (V.app.cur.name === 'watchlist') V.app.refresh(); };
   V.actions.wlRemove = (d) => { const wl = V.state.watch[V.state.wl]; wl.items = wl.items.filter((s) => s !== d.id); V.store.save(); V.shell.rail(); if (V.app.cur.name === 'watchlist') V.app.refresh(); };
   V.actions.wlToggle = (d) => { const wl = V.state.watch[V.state.wl]; if (wl.items.includes(d.id)) { wl.items = wl.items.filter((s) => s !== d.id); V.toast(`${d.id} removed from ${V.esc(wl.name)}`); } else { wl.items.push(d.id); V.toast(`${d.id} added to ${V.esc(wl.name)}`, 'ok'); } V.store.save(); V.shell.rail(); V.app.refresh(); };
-  V.actions.moreMenu = () => V.modal.open(`<div class="modal-h"><h2>More</h2><button class="iconbtn" data-act="closeModal">${V.icon('x')}</button></div><div class="moreg">${[['fno', 'F&O', 'bolt'], ['mtf', 'MTF', 'layers'], ['invest', 'Invest', 'sprout'], ['screener', 'Screener', 'filter'], ['tools', 'Tools', 'tools'], ['copilot', 'Copilot', 'spark'], ['learn', 'Learn', 'book'], ['funds', 'Funds', 'wallet'], ['profile', 'Account', 'user'], ['why', 'Why Vega', 'trophy']].map(([k, l, ic]) => `<button class="tile" data-act="go" data-to="${k}"><span class="ti">${V.icon(ic)}</span><b>${l}</b></button>`).join('')}</div>${V.pwa.btn('btn block primary') ? `<div style="margin-top:12px">${V.pwa.btn('btn block primary')}</div>` : ''}<div class="hr"></div><div class="row sp"><span>Mode</span>${ui.seg([['lite', 'Lite'], ['pro', 'Pro']], V.state.mode, 'setMode')}</div><div class="row sp" style="margin-top:10px"><span>Paper trading</span>${ui.sw(V.state.paper, 'togglePaper')}</div>`);
+  V.actions.moreMenu = () => V.modal.open(`<div class="modal-h"><h2>More</h2><button class="iconbtn" data-act="closeModal">${V.icon('x')}</button></div><div class="moreg">${[['fno', 'F&O', 'bolt'], ['mtf', 'MTF', 'layers'], ['invest', 'Invest', 'sprout'], ['invest/ipo', 'IPO', 'trend'], ['screener', 'Screener', 'filter'], ['tools', 'Tools', 'tools'], ['copilot', 'Copilot', 'spark'], ['learn', 'Learn', 'book'], ['funds', 'Funds', 'wallet'], ['support', 'Help', 'info'], ['profile', 'Account', 'user'], ['why', 'Why Vega', 'trophy']].map(([k, l, ic]) => `<button class="tile" data-act="go" data-to="${k}"><span class="ti">${V.icon(ic)}</span><b>${l}</b></button>`).join('')}</div>${V.pwa.btn('btn block primary') ? `<div style="margin-top:12px">${V.pwa.btn('btn block primary')}</div>` : ''}<div class="hr"></div><div class="row sp"><span>Mode</span>${ui.seg([['lite', 'Lite'], ['pro', 'Pro']], V.state.mode, 'setMode')}</div><div class="row sp" style="margin-top:10px"><span>Paper trading</span>${ui.sw(V.state.paper, 'togglePaper')}</div>`);
 
   // ---------- notifications ----------
   V.actions.notifs = () => {

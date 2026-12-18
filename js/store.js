@@ -38,7 +38,7 @@
       baskets: [], goals: [{ gid: 'g1', n: 'Home down-payment', target: 2500000, years: 6, ret: 12 }],
       sips: [{ sid: 's1', kind: 'MF', ref: 'mf1', amt: 10000, day: 5, stepUp: 10, on: true }, { sid: 's2', kind: 'MF', ref: 'mf2', amt: 5000, day: 10, stepUp: 10, on: true }],
       mf: [{ id: 'mf1', units: 1490.2, invested: 280000 }, { id: 'mf2', units: 1810.5, invested: 135000 }],
-      lessons: {}, ipo: {}, global: [], bonds: [], chat: [], notifPrefs: { orders: true, risk: true, portfolio: true, price: false, promo: false }, lang: 'English',
+      ddpi: 'none', edis: '', lessons: {}, ipo: {}, global: [], bonds: [], chat: [], notifPrefs: { orders: true, risk: true, portfolio: true, price: false, promo: false }, lang: 'English',
     };
   }
 
@@ -188,6 +188,7 @@
     b.trades.push({ ts: Date.now(), id: o.id, side: o.side, qty: o.qty, price: px, pnl, product: o.product, charges: ch.total, tag: o.tag || '' });
     const nm = V.inst(o.id).name;
     S.notify(`${o.side === 'BUY' ? 'Bought' : 'Sold'} ${o.qty} ${V.inst(o.id).kind === 'OPT' ? nm : o.id}`, `Filled at ${V.fmt.inr(px)} · charges ${V.fmt.inr(ch.total)}${pnl != null ? ' · P&L ' + V.fmt.sinr(pnl) : ''}${V.state.paper ? ' · paper' : ''}`, pnl != null && pnl < 0 ? 'warn' : 'ok');
+    if (V.link) V.link.fill(b, o, px, ch, pnl);
     if (o.bracket && o.side === 'BUY') S.addGtt({ id: o.id, side: 'SELL', qty: o.qty, product: o.product, kind: 'oco', trig: o.bracket.sl, trig2: o.bracket.tgt });
     S.save(); V.emit('book');
   }
@@ -206,6 +207,7 @@
     if (o.product === 'MTF') { if (!V.mtf.eligible(o.id)) return { ok: false, msg: 'MTF is available on eligible stocks only.' }; const mp = b.positions.find((x) => x.key === o.id + '|MTF'); if (o.side === 'SELL' && (!mp || mp.qty < o.qty)) return { ok: false, msg: `You hold ${mp ? Math.max(0, mp.qty) : 0} MTF shares of ${o.id}. MTF cannot be used to short-sell.` }; }
     const need = S.required(o, px) + V.charges(o, px).total;
     if (need > S.avail() + 0.01) return { ok: false, msg: `Insufficient funds. Need ${V.fmt.inr(need)}, available ${V.fmt.inr(Math.max(0, S.avail()))}.`, funds: true };
+    if (V.link) V.link.accepted(b, o, need);
     b.orders.push(o);
     if (o.type === 'MKT') fill(b, o, q.ltp);
     else if (o.type === 'LMT') { const mk = o.side === 'BUY' ? q.ltp <= o.price : q.ltp >= o.price; if (mk) fill(b, o, q.ltp); else if (o.validity === 'IOC') { o.status = 'CANCELLED'; o.note = 'IOC — not filled immediately'; } }
@@ -213,7 +215,7 @@
     S.save(); V.emit('book');
     return { ok: true, order: o };
   };
-  S.cancel = (oid) => { const o = S.book().orders.find((x) => x.oid === oid); if (o && o.status === 'OPEN') { o.status = 'CANCELLED'; S.save(); V.emit('book'); } };
+  S.cancel = (oid) => { const o = S.book().orders.find((x) => x.oid === oid); if (o && o.status === 'OPEN') { o.status = 'CANCELLED'; if (V.link) V.link.cancel(S.book(), o); S.save(); V.emit('book'); } };
   S.exit = (key) => { const p = S.book().positions.find((x) => x.key === key); if (!p || !p.qty) return; return S.place({ id: p.id, side: p.qty > 0 ? 'SELL' : 'BUY', qty: Math.abs(p.qty), product: p.product, type: 'MKT', tag: 'Exit' }); };
   S.exitAll = () => S.book().positions.filter((p) => p.qty).sort((a, c) => a.qty - c.qty).forEach((p) => S.exit(p.key)); // close shorts first
 

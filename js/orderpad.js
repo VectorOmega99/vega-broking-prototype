@@ -84,6 +84,6 @@
   V.actions.opPlace = () => {
     if (!op) return; const r = S.place(order());
     if (r.ok) { V.modal.close(); return; }
-    $('#op-err').innerHTML = ui.banner(r.risk ? 'warn' : 'bad', V.esc(r.msg) + (r.funds ? ` <button class="btn xs" data-act="go" data-to="funds">Add funds</button>` : r.risk ? ` <button class="btn xs" data-act="go" data-to="${V.state.fnoOk ? 'tools/risk' : 'fno'}">Review</button>` : ''), 'shield');
+    $('#op-err').innerHTML = ui.banner(r.risk ? 'warn' : 'bad', V.esc(r.msg) + (r.edis ? ` <button class="btn xs primary" data-act="edisAuth">Authorise with T-PIN</button> <button class="btn xs" data-act="ddpiStart">Activate DDPI instead</button>` : r.rms ? ` <button class="btn xs" data-act="supNew" data-o="${V.esc(r.oid || '')}">Ask support</button>` : r.funds ? ` <button class="btn xs" data-act="go" data-to="funds">Add funds</button>` : r.risk ? ` <button class="btn xs" data-act="go" data-to="${V.state.fnoOk ? 'tools/risk' : 'fno'}">Review</button>` : ''), 'shield');
   };
 })();

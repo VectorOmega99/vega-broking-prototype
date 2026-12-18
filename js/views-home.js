@@ -41,7 +41,7 @@
       const goal = st.goals[0], gp = goal ? Math.min(100, (S.sum().total / goal.target) * 100) : 0;
       const quick = pro
         ? [['fno', 'bolt', 'Option chain', 'Greeks, OI, PCR, max pain'], ['fno/builder', 'layers', 'Strategy builder', 'Payoff, POP and margin'], ['screener', 'filter', 'Screener', 'Plain-English stock scans'], ['tools/journal', 'edit', 'Journal', 'See your trading patterns']]
-        : [['invest', 'sprout', 'Start a SIP', 'Index funds from ₹500'], ['invest/baskets', 'layers', 'Ready baskets', 'Diversified themes'], ['tools/goals', 'target', 'Plan a goal', 'How much to invest monthly'], ['learn', 'book', 'Learn', '5-minute lessons']];
+        : [['invest', 'sprout', 'Start a SIP', 'Index funds from ₹500'], ['invest/baskets', 'layers', 'Ready baskets', 'Diversified themes'], ['invest/ipo', 'trend', 'IPOs', 'Apply with a UPI mandate'], ['tools/goals', 'target', 'Plan a goal', 'How much to invest monthly']];
       const first = st.persona === 'beginner' ? `<div class="card"><div class="card-h"><h3>${V.icon('check')} Your first steps</h3><span class="badge info">Guided</span></div>
         ${[['Take the 3-minute "Start here" lesson', 'learn', Object.keys(st.lessons).length > 0], ['Practise a trade with virtual money', 'tools/paper', st.acct.paper.trades.length > 0], ['Set up an index-fund SIP', 'invest', st.sips.length > 2], ['Set a goal so every rupee has a job', 'tools/goals', st.goals.length > 1]].map(([t, to, done]) => `<div class="li click" data-act="go" data-to="${to}"><span class="badge ${done ? 'ok' : ''}">${done ? V.icon('check', 12) : '○'}</span><div class="t"><b>${t}</b></div>${V.icon('chev', 15)}</div>`).join('')}</div>` : '';
       return `<div class="page">

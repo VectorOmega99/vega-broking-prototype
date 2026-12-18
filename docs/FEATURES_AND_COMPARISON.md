@@ -278,3 +278,16 @@ Figures marked "from memory" are standard citations that were not re-read for th
 - **Margins and charges** follow published rates in simplified form. They are close enough to show the idea and are not exchange SPAN.
 - **Copilot** is rules-based; a production version would use a language model with the same scope rules.
 - **Parked for later:** real broker and exchange integration, KYC and onboarding, TradingView-grade charting, APIs and algo support, regional-language translations, futures and commodities, native mobile builds, accessibility audit, and app screenshots for store listings.
+
+## Added since the first version
+
+| Feature | What it does | Why it helps |
+|---|---|---|
+| DDPI | One-time authorisation so delivery sales need no T-PIN; activate from Account or the order ticket | Removes the most common reason a sale fails |
+| IPO in the main menu | Apply with a UPI mandate; status updates as operations approve and allot | Two taps from anywhere |
+| Help and support | Raise a request from any order with its journey attached; replies arrive in the app | No retyping; faster answers |
+| Order tracker | Five steps from received to settlement, with the settlement date | Fewer "where is my order" contacts |
+| Withdrawal status | Each payout with its state and bank reference | The customer can see where the money is |
+| Service banners | Account status, incidents and announcements from the firm | Plain words instead of errors |
+
+The internal console and backend systems are described in [CONSOLE_AND_BACKEND.md](CONSOLE_AND_BACKEND.md); testing in [TEST_REPORT.md](TEST_REPORT.md).

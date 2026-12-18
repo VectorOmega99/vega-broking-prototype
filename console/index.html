@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0e14">
+<title>Vega Console — internal prototype</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="../css/styles.css">
+<link rel="stylesheet" href="console.css">
+</head>
+<body>
+<div id="kapp">
+  <aside id="kside"></aside>
+  <header id="ktop"></header>
+  <main id="kmain" tabindex="-1"></main>
+</div>
+<div id="overlay" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+<script src="../backend/bus.js"></script>
+<script src="../backend/services.js"></script>
+<script src="../js/core.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/market.js"></script>
+<script src="../js/options.js"></script>
+<script src="../js/charts.js"></script>
+<script src="seed.js"></script>
+<script src="kit.js"></script>
+<script src="v-control.js"></script>
+<script src="v-crm.js"></script>
+<script src="v-cx.js"></script>
+<script src="v-trading.js"></script>
+<script src="v-backoffice.js"></script>
+<script src="v-control2.js"></script>
+<script src="v-insight.js"></script>
+<script src="boot.js"></script>
+</body>
+</html>

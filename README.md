@@ -33,6 +33,20 @@ Press `⌘K` (or `/`) anywhere to search or type a command such as `buy 10 infy`
 
 The full feature write-up and competitor comparison is in [docs/FEATURES_AND_COMPARISON.md](docs/FEATURES_AND_COMPARISON.md).
 
+## Console and backend systems
+
+Open `/console/` for the internal side of the broker: CRM, service desk, dealer desk, order management, risk, back office, payouts, reconciliation, surveillance, audit, MIS and reports (30 screens, 8 staff roles). It is separate from the app but linked to it: an order placed in the app shows in the console, and a decision made in the console (block, payout, ticket reply, square-off) reaches the app.
+
+Best way to follow one customer click: open **Mission control** (`/console/#/control`). The live app sits in a phone frame beside the system pipeline; tap in the phone and watch each system light up in order. Then **Customer journey** for the customer's whole timeline, and click any order for the hop-by-hop detail.
+
+Also added to the app: DDPI, IPO in the main menu, Help and support, an order tracker, and withdrawal status.
+
+Details: [docs/CONSOLE_AND_BACKEND.md](docs/CONSOLE_AND_BACKEND.md).
+
+## Tests
+
+Open `/tests/` and press Run all (or `/tests/?run`). 137 checks across smoke, sanity, unit, integration, system, regression, UAT, load, stress, spike, soak, security, usability and compatibility. Results, measured figures and what is not covered: [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+
 ## Structure
 
 ```
@@ -48,6 +62,10 @@ js/ui.js              shell, command palette, notifications, onboarding
 js/orderpad.js        order ticket
 js/views-*.js         one file per area
 js/app.js             router and live updates
+js/link.js            connects the app to the backend systems
+backend/              shared record, gateway, OMS, RMS, back office, straight-through engine
+console/              internal console (30 screens)
+tests/                automated test suite
 ```
 
 ## Limits
