@@ -18,7 +18,7 @@
       const p = parts();
       return K.page('Mission control', 'The customer app on the left is live. Everything you do in it flows through the systems on the right as it happens.', `
         <div id="mc-kpi">${p.kpi}</div>
-        <div class="mc"><div><div class="phone"><iframe src="../index.html" title="Customer app"></iframe></div></div>
+        <div class="mc"><div><div class="phone"><iframe src="${VB.env.app ? VB.env.app + '/index.html' : '../index.html'}" title="Customer app"></iframe></div></div>
           <div class="stack">${K.card('Systems the action passes through', `<div class="pipe" id="mc-pipe">${p.pipe}</div><div class="small muted" style="margin-top:8px">A system lights up when it handles something. The number is its events in the last five minutes.</div>`)}
             ${K.card('Latest journey, step by step', `<div id="mc-last">${p.last}</div>`)}</div>
           <div class="stack c3">${K.card('Live event stream', `<div class="stream" id="mc-stream">${p.stream}</div>`, `<span class="small muted">Click a row for its full journey</span>`)}

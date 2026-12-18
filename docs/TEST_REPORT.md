@@ -4,12 +4,16 @@ Run date: 19 December 2026. Result: **137 of 137 automated checks pass** across 
 
 ## How to run it
 
-Start the app (`python3 -m http.server 8766` in the project folder) and open:
+Run `./vega start`, then open the test runner's own site:
 
-- `/tests/` then press **Run all**, or
-- `/tests/?run` to start at once, or
-- `/tests/?run&only=Security,Load` for chosen categories, or
-- `/tests/?run&only=Soak&soak=3600` for a one-hour soak.
+- http://localhost:8773/tests/ then press **Run all**, or
+- http://localhost:8773/tests/?run to start at once, or
+- `?run&only=Security,Load` for chosen categories, or
+- `?run&only=Soak&soak=3600` for a one-hour soak.
+
+The backend service has its own tests: `./vega test`.
+
+The test runner is a separate site with private copies of the app and console and its own data. Running it does not touch the data of the app, console or backend you have open.
 
 The suite drives the real app and the real console in two frames on the page. It backs up your saved demo data before the run and restores it afterwards.
 
@@ -22,6 +26,25 @@ Vega is a browser prototype. Its "backend" runs in the page and stores data in t
 - Security results cover what a web page can be tested for. There is no sign-in, network or server to attack.
 - Usability results are rule-based checks. No real users were observed.
 - Compatibility was run on one browser engine only (Chromium 156).
+
+## Separate-site set-up
+
+After the first run, the app, console, backend and test runner were split into four projects on four ports. Checked on 19 December 2026:
+
+| Check | Result |
+|---|---|
+| Backend service tests (`./vega test`) | 17 of 17 pass: read, write, versions, refusal of a stale write, restart, damaged data file, allowed and refused sites, bad paths, oversized body, four parallel writers with no lost update |
+| App site refuses console, services and repository files | Confirmed (404) |
+| Console site refuses paths outside its folders | Confirmed (404) |
+| Order placed on the app site (8771) appears on the console site (8772) | Confirmed, all 14 steps in order |
+| Ticket raised on the app site appears on the console service desk | Confirmed |
+| Account block and announcement set on the console site reach the app site | Confirmed: next order refused with the reason; both banners shown |
+| Neither site keeps the firm's record in its own browser storage | Confirmed |
+| Console keeps running while the backend restarts | Confirmed |
+| Console cannot reach inside the embedded app | Confirmed (the browser blocks it) |
+| Full 137-check suite on the test runner's own site (8773) | 137 of 137 pass |
+
+These separate-site checks were done by hand through the browser, once. They are not yet part of the automated suite, which runs the app and console in single-site mode.
 
 ## Results by category
 
@@ -88,4 +111,5 @@ Defects found and fixed during the build, before this suite, are kept as regress
 - **Authentication and server-side security.** There is no sign-in. Permissions are checked in the page and anyone with the browser can edit stored data. No penetration test, dependency scan or third-party audit was done.
 - **Real users.** No customer or staff member outside the build has used the product. Task time, comprehension and trust need sessions with 5 to 8 customers and 3 to 5 staff per role.
 - **Screen readers and keyboard-only use** were not walked through by a person.
-- **Two tabs writing in the same few milliseconds** can still collide; the tests run both sides in one browser process.
+- **Automated tests of the separate-site mode.** The 137 checks run in single-site mode. The link through the backend service was verified by hand and by the service's own 17 tests.
+- **Heavy load through the backend service.** Each action sends the whole record to the service; this was not load-tested.

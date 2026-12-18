@@ -43,7 +43,7 @@
     $('#ktop').innerHTML = `<button class="iconbtn only-m" data-act="kmenu" aria-label="Menu">${V.icon('more')}</button><div class="grow"><b id="ktitle"></b></div>
       <span class="pill ${on ? 'live' : ''}" title="Whether the customer app is open in this browser">${on ? '● Customer app online' : '○ Customer app not open'}</span>
       ${s.flags.incident ? `<span class="pill bad">Incident mode</span>` : ''}
-      <a class="pill" href="../" target="_blank" rel="noopener">Open customer app</a>
+      <a class="pill" href="${VB.env.app ? VB.env.app + '/' : '../'}" target="_blank" rel="noopener">Open customer app</a>
       <label class="pill who">${V.icon('user', 14)}<select data-chg="who" aria-label="Signed-in staff member">${VB.seed.STAFF.map((u) => `<option value="${u.id}" ${u.id === me.id ? 'selected' : ''}>${u.name} · ${u.role}</option>`).join('')}</select></label>
       <button class="iconbtn" data-act="theme" aria-label="Toggle theme">${V.icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')}</button>`;
   };

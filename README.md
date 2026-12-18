@@ -4,15 +4,28 @@ A working, front-end-only prototype of a retail broking app for India. It runs o
 
 ## Run it
 
-No build step and no dependencies.
+Vega is four separate projects. Each has its own Python environment (`services/<name>/.venv`) and its own localhost port. Nothing to install beyond Python 3.
 
 ```bash
-python3 -m http.server 8765
+./vega setup
 ```
 
-Then open http://localhost:8765.
+```bash
+./vega start
+```
 
-To publish on GitHub Pages, push this folder and enable Pages for the branch root.
+| Project | Address | What it is |
+|---|---|---|
+| Backend service | http://localhost:8770/health | Holds the firm's record; the only thing the other two share |
+| Customer app | http://localhost:8771/ | Web and mobile app |
+| Internal console | http://localhost:8772/ | CRM, service, risk, operations, back office |
+| Test runner | http://localhost:8773/tests/ | Automated suite, on private copies and private data |
+
+Other commands: `./vega status`, `./vega stop`, `./vega start console` (one project), `./vega test` (backend service tests), `./vega reset` (erase backend data). To change a port, set `VEGA_BACKEND_PORT`, `VEGA_APP_PORT`, `VEGA_CONSOLE_PORT` or `VEGA_TESTS_PORT` before starting.
+
+The app and console are different sites, so they cannot see each other's browser storage. They are linked only through the backend service, which accepts calls from those two addresses and no others.
+
+**Single-site demo.** The published copy on GitHub Pages has no backend service, so there the app and console run on one site and share browser storage. The same happens locally if you serve the folder with `python3 -m http.server`. `env.js` decides which mode is used.
 
 ## What is inside
 
@@ -35,9 +48,9 @@ The full feature write-up and competitor comparison is in [docs/FEATURES_AND_COM
 
 ## Console and backend systems
 
-Open `/console/` for the internal side of the broker: CRM, service desk, dealer desk, order management, risk, back office, payouts, reconciliation, surveillance, audit, MIS and reports (30 screens, 8 staff roles). It is separate from the app but linked to it: an order placed in the app shows in the console, and a decision made in the console (block, payout, ticket reply, square-off) reaches the app.
+Open the console (http://localhost:8772/ locally, `/console/` on the published demo) for the internal side of the broker: CRM, service desk, dealer desk, order management, risk, back office, payouts, reconciliation, surveillance, audit, MIS and reports (30 screens, 8 staff roles). It is separate from the app but linked to it: an order placed in the app shows in the console, and a decision made in the console (block, payout, ticket reply, square-off) reaches the app.
 
-Best way to follow one customer click: open **Mission control** (`/console/#/control`). The live app sits in a phone frame beside the system pipeline; tap in the phone and watch each system light up in order. Then **Customer journey** for the customer's whole timeline, and click any order for the hop-by-hop detail.
+Best way to follow one customer click: open **Mission control** (the console's first screen). The live app sits in a phone frame beside the system pipeline; tap in the phone and watch each system light up in order. Then **Customer journey** for the customer's whole timeline, and click any order for the hop-by-hop detail.
 
 Also added to the app: DDPI, IPO in the main menu, Help and support, an order tracker, and withdrawal status.
 
@@ -45,7 +58,7 @@ Details: [docs/CONSOLE_AND_BACKEND.md](docs/CONSOLE_AND_BACKEND.md).
 
 ## Tests
 
-Open `/tests/` and press Run all (or `/tests/?run`). 137 checks across smoke, sanity, unit, integration, system, regression, UAT, load, stress, spike, soak, security, usability and compatibility. Results, measured figures and what is not covered: [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+Open http://localhost:8773/tests/ and press Run all (or add `?run`). 137 checks across smoke, sanity, unit, integration, system, regression, UAT, load, stress, spike, soak, security, usability and compatibility. Results, measured figures and what is not covered: [docs/TEST_REPORT.md](docs/TEST_REPORT.md). The backend service has 17 tests of its own: `./vega test`.
 
 ## Structure
 
@@ -66,6 +79,12 @@ js/link.js            connects the app to the backend systems
 backend/              shared record, gateway, OMS, RMS, back office, straight-through engine
 console/              internal console (30 screens)
 tests/                automated test suite
+services/backend/     backend service (server.py, its tests, its data)
+services/app/         server for the app site
+services/console/     server for the console site
+services/tests/       server for the test runner
+vega                  launcher for the four projects
+env.js                where a site finds the others (empty for the single-site demo)
 ```
 
 ## Limits

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Vega launcher: four separate projects, each with its own Python environment and its own localhost port.
+#   ./vega setup            create the four environments (once)
+#   ./vega start [name]     start all, or one of: backend app console tests
+#   ./vega stop [name]      stop all, or one
+#   ./vega status           what is running, and where
+#   ./vega test             run the backend service's own tests
+#   ./vega reset            erase the backend's stored data (stop the backend first)
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"; SVC="$ROOT/services"; RUN="$SVC/.run"; mkdir -p "$RUN"
+NAMES=(backend app console tests)
+port() { case "$1" in backend) echo "${VEGA_BACKEND_PORT:-8770}";; app) echo "${VEGA_APP_PORT:-8771}";; console) echo "${VEGA_CONSOLE_PORT:-8772}";; tests) echo "${VEGA_TESTS_PORT:-8773}";; *) echo "Unknown project: $1 (use: ${NAMES[*]})" >&2; exit 1;; esac; }
+url() { echo "http://localhost:$(port "$1")"; }
+page() { case "$1" in backend) echo "$(url backend)/health";; tests) echo "$(url tests)/tests/";; *) echo "$(url "$1")/";; esac; }
+py() { echo "$SVC/$1/.venv/bin/python"; }
+alive() { [ -f "$RUN/$1.pid" ] && kill -0 "$(cat "$RUN/$1.pid")" 2>/dev/null; }
+
+setup_one() {
+  local n="$1"; [ -x "$(py "$n")" ] || { echo "Creating environment for $n"; python3 -m venv "$SVC/$n/.venv"; }
+  if grep -qvE '^\s*(#|$)' "$SVC/$n/requirements.txt"; then "$(py "$n")" -m pip install -q -r "$SVC/$n/requirements.txt"; fi
+}
+start_one() {
+  local n="$1" p; p="$(port "$n")"
+  if alive "$n"; then echo "$n already running at $(page "$n")"; return; fi
+  setup_one "$n"
+  if lsof -nP -iTCP:"$p" -sTCP:LISTEN >/dev/null 2>&1; then echo "$n: port $p is in use by another program. Free it, or set VEGA_$(echo "$n" | tr a-z A-Z)_PORT." >&2; return 1; fi
+  local common=(--api "$(url backend)" --app "$(url app)" --console "$(url console)" --tests "$(url tests)")
+  if [ "$n" = backend ]; then nohup "$(py "$n")" "$SVC/$n/server.py" --port "$p" --allow "$(url app),$(url console)" >"$RUN/$n.log" 2>&1 &
+  else nohup "$(py "$n")" "$SVC/$n/server.py" --port "$p" "${common[@]}" >"$RUN/$n.log" 2>&1 & fi
+  echo $! >"$RUN/$n.pid"
+  for _ in $(seq 1 30); do curl -s -o /dev/null "http://localhost:$p/" && break; sleep 0.1; done
+  if alive "$n"; then printf '%-8s started  %s\n' "$n" "$(page "$n")"; else echo "$n failed to start. See $RUN/$n.log" >&2; return 1; fi
+}
+stop_one() { local n="$1"; if alive "$n"; then kill "$(cat "$RUN/$n.pid")"; echo "$n stopped"; fi; rm -f "$RUN/$n.pid"; }
+each() { local f="$1" n="${2:-}"; if [ -n "$n" ]; then port "$n" >/dev/null; "$f" "$n"; else for x in "${NAMES[@]}"; do "$f" "$x"; done; fi; }
+
+case "${1:-}" in
+  setup) each setup_one "${2:-}"; echo "Environments ready under services/*/.venv";;
+  start) each start_one "${2:-}";;
+  stop) each stop_one "${2:-}";;
+  restart) each stop_one "${2:-}"; each start_one "${2:-}";;
+  status) for n in "${NAMES[@]}"; do if alive "$n"; then printf '%-8s running  %s\n' "$n" "$(page "$n")"; else printf '%-8s stopped\n' "$n"; fi; done;;
+  test) setup_one backend; (cd "$SVC/backend" && "$(py backend)" -m unittest -v);;
+  reset) if alive backend; then echo "Stop the backend first: ./vega stop backend" >&2; exit 1; fi; rm -f "$SVC/backend/data/state.json"; echo "Backend data erased";;
+  *) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//';;
+esac

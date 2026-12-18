@@ -4,9 +4,16 @@ The customer app is one half of a broker. This document covers the other half: t
 
 Everything here is a working prototype. Place an order in the app and it appears in the console order book, the trade book, the ledger, the customer timeline, the reconciliation screen and the audit trail. Block the account in the console and the app refuses the next order with the reason the risk analyst typed.
 
-- Customer app: `/` (or `index.html`)
-- Console: `/console/`
-- Test suite: `/tests/`
+Run locally with `./vega start`. Each part is its own project with its own environment and port:
+
+| Project | Address |
+|---|---|
+| Backend service | http://localhost:8770 |
+| Customer app | http://localhost:8771/ |
+| Console | http://localhost:8772/ |
+| Test runner | http://localhost:8773/tests/ |
+
+On the published demo there is no backend service, so everything is on one site: `/`, `/console/`, `/tests/`.
 
 ## The best way to follow one customer click
 
@@ -14,8 +21,8 @@ Three views, in this order.
 
 | Step | Where | What you see | Use it to |
 |---|---|---|---|
-| 1 | **Mission control** (`/console/#/control`) | The live app in a phone frame beside the system pipeline. Tap in the phone; each system lights up in the order it handled the request, and the step-by-step journey prints below. | Demonstrate or learn the flow |
-| 2 | **Customer journey** (`/console/#/journey`) | One customer over time: lifecycle stage (lead to funded to trading), every screen and tap, every system step, every staff action, in a single timeline. | Answer "what happened to this customer?" |
+| 1 | **Mission control** (the console's first screen) | The live app in a phone frame beside the system pipeline. Tap in the phone; each system lights up in the order it handled the request, and the step-by-step journey prints below. | Demonstrate or learn the flow |
+| 2 | **Customer journey** | One customer over time: lifecycle stage (lead to funded to trading), every screen and tap, every system step, every staff action, in a single timeline. | Answer "what happened to this customer?" |
 | 3 | **Journey detail** (click any order, payout or request anywhere) | One window with each system hop, its timing, the checks that ran, and the exact sentence the customer saw. | Answer "why?" |
 
 Mission control is the recommended starting point because it needs no second window: the app runs inside the console page, so both sides update together.
@@ -123,19 +130,20 @@ Switch the signed-in person from the menu at the top of the console.
 
 | In this prototype | In production |
 |---|---|
-| Systems share browser storage on one site | Separate services on an event stream, each with its own database |
+| App and console are separate sites linked by one backend service that stores the whole record as a document | Separate services on an event stream, each with its own database |
+| The order, risk and back-office logic runs in the browser and saves through the backend service | That logic runs inside the services |
 | Journey ID created in the page | Trace ID created at the gateway and carried in every message |
 | One live customer; 160 other clients are generated | Every customer is live |
 | Exchange, bank and depository are simulated | Exchange gateways, payment aggregator, CDSL or NSDL |
 | Staff switch from a menu | Single sign-on, with a second factor for approvals |
-| Permissions checked in the page | Permissions enforced on servers |
+| Permissions checked in the page; the backend only checks which site is calling | Permissions enforced on servers, per user |
 | Timings are illustrative | Measured from spans in the trace |
 
 Known limits:
 
 - If the app is open in two tabs, only one acts as the live session.
 - If the app tab is hidden for minutes, browsers slow its timers, so console decisions apply late. Mission control avoids this.
-- Two tabs writing within the same few milliseconds can still collide.
+- On the single-site demo, two tabs writing within the same few milliseconds can still collide. With the backend service, the version check prevents this.
 
 ## Market context
 
@@ -146,13 +154,26 @@ Notes from desk research, for positioning only. Vendor names and regulatory item
 - Recurring pain points reported in the trade press: dependence on a vendor core, outages, reconciliation breaks between systems, and difficulty producing order evidence for a complaint.
 - Regulatory themes the console's calendar and controls are built around: technical-glitch reporting, upstreaming of client funds, running-account settlement, MTF reporting, peak-margin snapshots, call-and-trade recording, complaint timelines, cyber-resilience and anti-money-laundering reporting. Exact deadlines and thresholds change; confirm against current SEBI and exchange circulars.
 
+## How the separate sites stay in step
+
+- The app and the console never talk to each other. Each reads and writes the backend service.
+- Every write names the version it was based on. If the other site wrote first, the backend refuses the write; the site then takes the newer version and applies its action on top, so neither change is lost.
+- Each site asks the backend once a second whether anything changed, and reloads only when it has.
+- The backend keeps its data in `services/backend/data/state.json`, so it survives a restart.
+- If the backend stops, both sites keep working from memory and send the pending write when it returns.
+- Mission control embeds the app site in a frame. The console cannot reach inside that frame; it sees the app's activity only through the backend, like any other system would.
+
 ## Files
 
 ```
-backend/bus.js        shared record: state, journeys, events, audit chain, cross-tab sync
+backend/bus.js        browser-side client for the shared record: state, journeys, events, audit chain, sync
 backend/services.js   gateway, OMS, RMS checks, back office, straight-through engine, staff commands
 js/link.js            connects the app to the backend; applies console decisions in the app
 js/views-support.js   Help and support in the app
 console/              the console: index.html, kit.js (framework, permissions), seed.js (sample book), v-*.js (30 screens)
 tests/                automated test suite (see docs/TEST_REPORT.md)
+services/backend/     the backend service: server.py, test_server.py, data/
+services/app|console|tests/   one small server per site
+vega                  launcher: setup, start, stop, status, test, reset
+env.js                addresses of the other systems (empty on the single-site demo)
 ```
