@@ -44,6 +44,11 @@ Each entry gives what it does, where to find it, why it helps, and how others ha
 - **Why it helps:** limits set while calm hold when willpower does not. A US leverage cap cut high-leverage traders' losses by about 40% (Heimer & Simsek, 2019).
 - **Elsewhere:** Zerodha has a manual Kill Switch and Nudge; a version with user-set hard limits was announced in September 2026 and may not have shipped *(unverified)*. Dhan has a kill switch *(unverified)*. Others: not found.
 
+**A2a. Margin and square-off** — *Margin & square-off in the main menu*
+- Square off one position, intraday only, losing only, or all; convert intraday to delivery or carry forward; a meter of losses against margin with the warning and square-off levels marked.
+- Auto square-off rules, times and fee on one screen, plus your own earlier rules (closing time, loss per position, day profit target, margin level) that carry no fee. Choose lower intraday leverage than the firm allows.
+- Elsewhere: timed square-off with a ₹20 to ₹75 fee and an 80% margin rule are common; no broker page read lets the customer set an earlier cut-off or lower leverage. Details and sources: [MARGIN_SQUAREOFF_AND_PNL.md](MARGIN_SQUAREOFF_AND_PNL.md).
+
 **A3. Order ticket nudges** — *every order*
 - Warns on concentration above 25% of the portfolio, far out-of-the-money options near expiry, naked option selling, wide bid-ask spreads, six or more trades in an hour, and three losses in a row. On a sale it asks: "Would you buy this today at this price?"
 - **Why it helps:** targets the disposition effect (Odean, 1998), overtrading (Barber & Odean, 2000) and spread costs on cheap weekly options (Bryzgalova, Pavlova & Sikorskaya, 2023). Nudges inform; only the user's own limits block.
@@ -76,6 +81,10 @@ Each entry gives what it does, where to find it, why it helps, and how others ha
 - **Why it helps:** MTF is a loan that multiplies losses and charges interest daily. It is also one of a broker's main income lines (interest spread plus brokerage), so the broker gains when customers borrow more. The screen states that conflict and what Vega would earn.
 - **Elsewhere:** MTF is standard at Zerodha, Groww, Upstox, Angel One and Dhan, typically 3× to 5×. Published rates conflict between sources and several brokers use slabs; Zerodha's support page states 0.04% a day (about 14.6% a year). A customer-set borrowing cap with a delay to raise it, and P&L shown after interest, were not found.
 - **Simplified in the prototype:** leverage is modelled from company size, not exchange VaR and ELM; interest accrues on elapsed time; no pledge of existing holdings as margin, no forced liquidation.
+
+**B1b. Overall profit and loss** — *Profit & loss in the main menu*
+- One net figure for the whole account after every charge, by segment including mutual funds, with a day-by-day calendar and a "Total to Vega" line showing what the firm earned from you.
+- Elsewhere: P&L by segment is standard; Groww reports stocks and F&O separately, Angel One shows charges without a single net figure, Zerodha's heatmap is before charges. Details and sources: [MARGIN_SQUAREOFF_AND_PNL.md](MARGIN_SQUAREOFF_AND_PNL.md).
 
 **B2. Calculators** — *Tools → Calculators*
 - Round-trip cost, position size from risk, and MTF carry cost including what a 10% fall does to the investor's own money.

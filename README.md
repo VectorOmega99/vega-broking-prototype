@@ -38,6 +38,8 @@ The mobile app and the desktop app are the same customer account. Cash, holdings
 | Stock page | Live chart with indicators, trade from chart, depth, scorecard, financials, technicals, news |
 | Order ticket | All-in charges, break-even move, margin, stop-loss + target, risk-based sizing, nudges |
 | Portfolio | Holdings, positions, analytics and stress test, tax planner, family view |
+| Profit & loss | One net figure across stocks, F&O, commodities, MTF and mutual funds after every charge; by segment; day-by-day calendar; what you paid Vega and what was passed on |
+| Margin & square-off | Square off one, intraday, losing or all; convert intraday; auto square-off rules, times and fee; your own earlier rules; margin rates, lower leverage, calculator; history with reasons |
 | F&O | Comprehension gate, option chain, futures (three monthly contracts, margin, rollover), strategy builder with payoff and chance of profit, pulse, scalper |
 | Commodities | MCX futures: 17 contracts in gold, silver, energy and base metals; lot value and margin up front; delivery-period protection; rollover |
 | Invest | Direct mutual funds (one-time, SIP, XSIP by bank mandate, STP, SWP, withdraw, switch), stock SIP, fund order tracker, baskets, IPO, bonds, US stocks |
@@ -58,11 +60,11 @@ Best way to follow one customer click: open **Mission control** (the console's f
 
 Also added to the app: DDPI, IPO in the main menu, Help and support, an order tracker, and withdrawal status.
 
-Details: [docs/CONSOLE_AND_BACKEND.md](docs/CONSOLE_AND_BACKEND.md). Commodities, stock SIP and the mutual fund order types, with their rules, sources and comparisons: [docs/COMMODITIES_SIP_AND_FUNDS.md](docs/COMMODITIES_SIP_AND_FUNDS.md).
+Details: [docs/CONSOLE_AND_BACKEND.md](docs/CONSOLE_AND_BACKEND.md). Square-off, margin settings and profit and loss for customer and broker: [docs/MARGIN_SQUAREOFF_AND_PNL.md](docs/MARGIN_SQUAREOFF_AND_PNL.md). Commodities, stock SIP and the mutual fund order types, with their rules, sources and comparisons: [docs/COMMODITIES_SIP_AND_FUNDS.md](docs/COMMODITIES_SIP_AND_FUNDS.md).
 
 ## Tests
 
-Open http://localhost:8773/tests/ and press Run all (or add `?run`). 154 checks across smoke, sanity, unit, integration, system, regression, UAT, load, stress, spike, soak, security, usability and compatibility. Results, measured figures and what is not covered: [docs/TEST_REPORT.md](docs/TEST_REPORT.md). The backend service has 17 tests of its own: `./vega test`.
+Open http://localhost:8773/tests/ and press Run all (or add `?run`). 161 checks across smoke, sanity, unit, integration, system, regression, UAT, load, stress, spike, soak, security, usability and compatibility. Results, measured figures and what is not covered: [docs/TEST_REPORT.md](docs/TEST_REPORT.md). The backend service has 17 tests of its own: `./vega test`.
 
 ## Structure
 
@@ -81,7 +83,7 @@ js/views-*.js         one file per area
 js/app.js             router and live updates
 js/link.js            connects the app to the backend systems
 backend/              shared record, gateway, OMS, RMS, back office, straight-through engine
-console/              internal console (32 screens)
+console/              internal console (34 screens)
 tests/                automated test suite
 services/backend/     backend service (server.py, its tests, its data)
 services/desktop/      server for the desktop app site

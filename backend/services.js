@@ -111,6 +111,9 @@
     else if (type === 'request') VB.decide.request(s, a.id, a.ok, who, a.why);
     else if (type === 'credit') { VB.cmd(s, 'credit', { amt: a.amt, narr: a.narr }, who); s.ledger.unshift({ id: VB.id(s, 'LG'), ts: Date.now(), type: 'CREDIT', amt: a.amt, narr: a.narr, ref: a.ref || '' }); VB.ev(s, 'BO', 'credit', `Goodwill credit ${inr(a.amt)} — ${a.narr}`, { who }); }
     else if (type === 'squareoff') { VB.cmd(s, 'squareoff', { key: a.key, why: a.why }, who); VB.ev(s, 'RMS', 'squareoff', `Square-off sent: ${a.key || 'all positions'} — ${a.why}`, { who, st: 'fail' }); }
+    else if (type === 'margin.set') { s.margin = Object.assign(s.margin || {}, a.patch); VB.ev(s, 'RMS', 'margin.plan', a.label, { who }); if (a.tell) VB.cmd(s, 'notify', { title: 'Margin requirement changed', body: a.tell, kind: 'warn' }, who); }
+    else if (type === 'margin.scrip') { s.margin = s.margin || {}; const sc = (s.margin.scrips = Object.assign({}, s.margin.scrips)); if (a.pct) sc[a.sym] = a.pct; else delete sc[a.sym]; VB.ev(s, 'RMS', 'margin.plan', a.pct ? `Intraday margin for ${a.sym} set to ${a.pct}%` : `Intraday margin override for ${a.sym} removed`, { who }); }
+    else if (type === 'sq.run') { VB.cmd(s, 'sqrun', { seg: a.seg || '', why: a.why || '' }, who); VB.ev(s, 'RMS', 'squareoff', `Intraday square-off run${a.seg ? ' for ' + a.seg : ''} by ${who}`, { who, st: 'fail' }); }
     else if (type === 'mf.order') VB.decide.mf(s, a.id, a.ok, who, a.why || '');
     else if (type === 'mandate') { if (a.cancel) { const m = mfInit(s).mandates.find((x) => x.id === a.id); if (m && m.status === 'ACTIVE') { m.status = 'CANCELLED'; m.by = who; m.why = a.why || ''; m.applied = false; VB.ev(s, 'BO', 'mandate', `Mandate ${a.id} cancelled by ${who}`, { who }); } } else VB.decide.mandate(s, a.id, a.ok, who, a.why || ''); }
     else if (type === 'mf.set') { Object.assign(mfInit(s).mfc, a.patch); VB.ev(s, 'BO', 'mf.control', a.label, { who }); }

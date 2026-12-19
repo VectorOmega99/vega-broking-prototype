@@ -19,7 +19,7 @@
   const fresh = () => ({
     v: 1, born: Date.now(), seq: 1000,
     events: [], traces: [], clicks: [], orders: [], trades: [], ledger: [], payouts: [], requests: [], tickets: [], alerts: [], audit: [], approvals: [], comms: [], notes: [], cmds: [], mford: [], mandates: [], mfc: { manual: false, bounce: false },
-    rev: { brokerage: 0, mtf: 0, dp: 0, statutory: 0 },
+    rev: { brokerage: 0, mtf: 0, dp: 0, statutory: 0, fees: 0 }, margin: {}, sqlog: [],
     client: { status: 'active', statusWhy: '', seg: { intraday: true, fno: true, mtf: true, com: true }, rm: 'Ananya Rao', tags: [], dnd: false },
     rms: { maxOrderValue: 1000000, fatFinger: 5, maxOrdersMin: 20, banned: [], manualPayout: false, payoutStp: 200000 },
     flags: { incident: false, announce: '', mtf: true, fno: true, intraday: true, com: true, mfund: true, payouts: true },

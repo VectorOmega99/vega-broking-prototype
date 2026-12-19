@@ -6,7 +6,7 @@
   const L = (V.link = {});
   const nm = (id) => { const i = V.inst(id); return i.kind === 'EQ' || i.kind === 'IDX' ? id : i.name; };
   const small = () => { const m = window.matchMedia && matchMedia('(max-width:780px)'); return !!(m && m.matches); };
-  const src = (o) => (/^RMS/.test(o.tag || '') ? 'RMS square-off' : /^Stock SIP/.test(o.tag || '') ? 'SIP engine' : /^Call/.test(o.tag || '') ? 'Dealer desk' : /^GTT/.test(o.tag || '') ? 'GTT engine' : small() ? 'Mobile app' : 'Web app');
+  const src = (o) => (/^RMS/.test(o.tag || '') ? 'RMS square-off' : /^Auto square/.test(o.tag || '') ? 'Auto square-off' : /^My square/.test(o.tag || '') ? 'Customer rule' : /^Stock SIP/.test(o.tag || '') ? 'SIP engine' : /^Call/.test(o.tag || '') ? 'Dealer desk' : /^GTT/.test(o.tag || '') ? 'GTT engine' : small() ? 'Mobile app' : 'Web app');
 
   // ---------- orders ----------
   const core = S.place;
@@ -99,7 +99,8 @@
       const p = c.payload;
       if (c.type === 'notify') S.notify(p.title, p.body, p.kind || 'info');
       else if (c.type === 'credit') { lv.cash += p.amt; lv.ledger.push({ ts: Date.now(), t: p.narr, a: p.amt }); S.notify('Amount credited', `${F.inr(p.amt, 0)} — ${p.narr}`, 'ok'); }
-      else if (c.type === 'squareoff') { const was = V.state.paper; V.state.paper = false; lv.positions.filter((x) => x.qty && (!p.key || x.key === p.key)).sort((a, b) => a.qty - b.qty).forEach((x) => S.place({ id: x.id, side: x.qty > 0 ? 'SELL' : 'BUY', qty: Math.abs(x.qty), product: x.product, type: 'MKT', tag: 'RMS square-off' })); V.state.paper = was; S.notify('Positions squared off by risk team', p.why, 'warn'); }
+      else if (c.type === 'squareoff') { const was = V.state.paper; V.state.paper = false; lv.positions.filter((x) => x.qty && (!p.key || x.key === p.key)).sort((a, b) => a.qty - b.qty).forEach((x) => (x.product === 'MTF' ? S.place({ id: x.id, side: x.qty > 0 ? 'SELL' : 'BUY', qty: Math.abs(x.qty), product: x.product, type: 'MKT', tag: 'RMS square-off' }) : V.rk.close(x.key, 'rms', p.why))); V.state.paper = was; S.notify('Positions squared off by risk team', p.why, 'warn'); }
+      else if (c.type === 'sqrun') { const k = V.rk.runTime(true, p.seg || '', c.who); res[c.id] = k + ' closed'; if (!k) S.notify('Intraday square-off run', 'The risk desk ran the intraday square-off. You had no intraday positions open.', 'info'); }
       else if (c.type === 'dealer') { const was = V.state.paper; V.state.paper = false; if (p.product === 'CNC' && p.side === 'SELL') V.state.edis = today(); const r = S.place({ id: p.id, side: p.side, qty: p.qty, product: p.product, type: 'MKT', tag: 'Call & trade · ' + c.who }); V.state.paper = was; res[c.id] = r.ok ? 'Placed' : 'Rejected: ' + r.msg; if (r.ok) S.notify('Order placed on your call', `${p.side} ${p.qty} ${p.id} by ${c.who}. The call is recorded.`, 'info'); }
     });
     if (Object.keys(res).length) VB.tx((st) => Object.keys(res).forEach((id) => { const x = st.cmds.find((y) => y.id === id); if (x) x.result = res[id]; }));
@@ -119,6 +120,7 @@
       sum: { total: sm.total, cash: sm.cash, avail: sm.avail, margin: sm.margin, hv: sm.hv, pnl: sm.pnl, day: sm.day + S.posDay(), mf: sm.mf },
       holdings: lv.holdings.map((h) => ({ s: h.s, qty: h.qty, avg: h.avg, ltp: V.mkt.q(h.s).ltp })),
       positions: lv.positions.filter((p) => p.qty).map((p) => { const i = V.inst(p.id), o = { key: p.key, name: nm(p.id), product: p.product, qty: p.qty, avg: p.avg, ltp: V.mkt.q(p.id).ltp, pnl: p.qty * (V.mkt.q(p.id).ltp - p.avg) }; if (i.kind === 'COM') Object.assign(o, { com: true, lots: p.qty / i.lot, deliv: i.deliv, margin: S.marginFor([p]), left: V.com.tdays(i.exp) - (i.deliv === 'both' ? V.com.TENDER_DAYS : 0) }); return o; }),
+      rk: V.rk.snap(),
       mtf: { funded: ms.funded, own: ms.own, perDay: ms.perDay, accrued: ms.accrued, cap: V.mtf.cap(), rows: V.mtf.list().map((p) => ({ id: p.id, qty: p.qty, funded: V.mtf.funded(p), call: V.mtf.callPx(p), ltp: V.mkt.q(p.id).ltp })) },
       open: lv.orders.filter((x) => x.status === 'OPEN').length, gtt: lv.gtts.filter((g) => g.status === 'ACTIVE').length, sips: st.sips.filter((x) => x.on).length, ipo: Object.keys(st.ipo).length, mf: V.mfx.snap() };
     st.paper = was; VB.snap.put(o);
@@ -136,7 +138,7 @@
   }
   // Console decisions are applied only when storage has been quiet for a tick. Browsers pass storage writes between tabs
   // with a small delay, so writing back at once could overwrite a second console change that has not arrived yet.
-  V.on('tick', () => { if (!VB.sync() && leader()) { VB.stp(); apply(); if (n % 15 === 0 && V.com.sweep) V.com.sweep(); if (n % 5 === 0) V.mfx.tick(); } if (++n % 3 === 0) snapshot(); });
+  V.on('tick', () => { if (!VB.sync() && leader()) { VB.stp(); apply(); if (n % 15 === 0 && V.com.sweep) V.com.sweep(); if (n % 5 === 0) V.mfx.tick(); V.rk.tick(); } if (++n % 3 === 0) snapshot(); });
   let flagSig = '';
   VB.onChange(() => { const f = JSON.stringify(VB.state().flags); if (f !== flagSig) { flagSig = f; V.app.demoBar(); } if (V.app.cur.name === 'support' && !V.modal.isOpen() && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) V.app.refresh(); });
 

@@ -129,6 +129,13 @@ Switch the signed-in person from the menu at the top of the console.
 - **Commodities**: MCX futures behind a segment activation; orders carry an MCX reference and commodity transaction tax.
 - **Mutual fund orders and plans**: one-time, SIP, XSIP by bank mandate, STP, SWP, withdrawal and switch, each with a tracker.
 
+## Margin and square-off desk, and profit and loss
+
+Described with rules and sources in [MARGIN_SQUAREOFF_AND_PNL.md](MARGIN_SQUAREOFF_AND_PNL.md).
+
+- **Margin and square-off** (Trading operations): the live client's positions with margin, running P&L and intraday cut-off; a meter of losses against margin; square-off per position, everything, or an intraday run by segment; the margin plan (intraday margin, extra margins, warning and square-off levels, cut-off times, fee) where safer changes apply at once and looser ones need a second person; per-stock margins; the square-off log with the cause of each.
+- **Profit and loss** (Insight): the firm's income, costs and profit; how customers are doing overall and by type; and both sides of the live client's account, where the firm's earnings equal the customer's "Total to Vega".
+
 ## Commodities desk and mutual funds desk
 
 Two console screens were added with these products. Both are described with their rules in [COMMODITIES_SIP_AND_FUNDS.md](COMMODITIES_SIP_AND_FUNDS.md).

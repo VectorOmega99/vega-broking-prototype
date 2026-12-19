@@ -74,7 +74,7 @@
   M.sell = (o) => {
     const f = M.fund(o.fund), m = M.hold(o.fund), c = M.calc(o.fund, o); if (!c || c.units <= 0) return { ok: false, msg: f.lock && m ? 'These units are still inside the three-year lock-in.' : 'You hold no units of this fund.' };
     const cap = Math.min(50000, M.value(o.fund) * 0.9); if (o.instant && c.gross > cap + 0.5) return { ok: false, msg: `Instant withdrawal is limited to ${F.inr(cap, 0)} a day for this fund (₹50,000 or 90% of its value, whichever is lower).` };
-    const nd = M.navDate(f), rec = Object.assign(base(f, o.src || 'Redemption', o.plan), { type: 'SELL', units: c.units, amt: V.r2(c.gross), load: V.r2(c.load), stt: V.r2(c.stt), net: V.r2(c.net), pay: o.pay || 'bank', instant: !!o.instant, allot: o.instant ? M.today() : M.payDate(f, nd), took: c.took, st: V.r2(c.st), lt: V.r2(c.lt), slab: V.r2(c.slab) });
+    const nd = M.navDate(f), rec = Object.assign(base(f, o.src || 'Redemption', o.plan), { type: 'SELL', units: c.units, amt: V.r2(c.gross), load: V.r2(c.load), stt: V.r2(c.stt), net: V.r2(c.net), gain: V.r2(c.st + c.lt + c.slab), pay: o.pay || 'bank', instant: !!o.instant, allot: o.instant ? M.today() : M.payDate(f, nd), took: c.took, st: V.r2(c.st), lt: V.r2(c.lt), slab: V.r2(c.slab) });
     take(m, c);
     const r = VB.mf.order(rec);
     if (!r.ok) { give(o.fund, c.took); local(Object.assign(rec, { id: r.id, ts: Date.now(), status: 'REJECTED', why: r.why })); S.save(); return { ok: false, msg: r.why, id: r.id }; }

@@ -102,15 +102,15 @@
 
   // ---------- margin ----------
   S.marginFor = (positions) => {
-    let m = 0; const groups = {};
+    let m = 0; const groups = {}, add = (k) => (V.rk ? V.rk.add(k) : 0);
     positions.forEach((p) => {
       if (!p.qty) return; const inst = V.inst(p.id);
       if (inst.kind === 'OPT') (groups[inst.u] = groups[inst.u] || []).push({ id: p.id, side: Math.sign(p.qty), qty: Math.abs(p.qty), price: p.avg });
-      else if (inst.kind === 'FUT') m += Math.abs(p.qty) * p.avg * V.opt.fut.rate(inst.u);
-      else if (inst.kind === 'COM') m += Math.abs(p.qty) * p.avg * V.com.rate(inst.u, p.id);
-      else m += Math.abs(p.qty) * p.avg * (p.product === 'MTF' ? V.mtf.mp(p.id) : 0.2);
+      else if (inst.kind === 'FUT') m += Math.abs(p.qty) * p.avg * (V.opt.fut.rate(inst.u) + add('futAdd'));
+      else if (inst.kind === 'COM') m += Math.abs(p.qty) * p.avg * (V.com.rate(inst.u, p.id) + add('comAdd'));
+      else m += Math.abs(p.qty) * p.avg * (p.product === 'MTF' ? V.mtf.mp(p.id) : V.rk ? V.rk.misRate(p.id) : 0.2);
     });
-    Object.values(groups).forEach((legs) => { m += V.opt.analyze(legs).required; });
+    Object.values(groups).forEach((legs) => { m += V.opt.analyze(legs).required * (1 + add('optAdd')); });
     return m;
   };
   S.margin = () => S.marginFor(S.book().positions);
@@ -195,7 +195,7 @@
       }
     }
     if (o.product === 'MTF' && o.side === 'BUY') { const f = val * (1 - V.mtf.mp(o.id)); out.push({ k: 'info', t: `You are borrowing ${V.fmt.inr(f, 0)}. Interest is ${V.fmt.inr(f * V.mtf.rate / 365)} a day until you sell or take delivery, and gains and losses on your own money are multiplied ${V.fmt.num(V.mtf.lev(o.id), 1)}×.` }); }
-    if (o.product === 'MIS' && inst.kind === 'EQ') out.push({ k: 'info', t: 'SEBI study: 7 in 10 intraday equity traders lost money in FY23. Position auto-squares off at 3:20 pm.' });
+    if (o.product === 'MIS' && inst.kind === 'EQ') out.push({ k: 'info', t: 'SEBI study: 7 in 10 intraday equity traders lost money in FY23. Intraday positions are closed automatically at the cut-off (see Margin and square-off).' });
     const tr = S.todayTrades(); const hr = tr.filter((t) => t.ts > Date.now() - 36e5).length;
     if (hr >= 6) out.push({ k: 'warn', t: `${hr} trades in the last hour. Overtrading is the most common reason active traders underperform.` });
     const closed = tr.filter((t) => t.pnl != null).slice(-3);
@@ -240,8 +240,8 @@
     if ((o.type === 'SL' || o.type === 'SLM') && !(o.trigger > 0)) return { ok: false, msg: 'Enter a trigger price.' };
     if (o.product === 'CNC' && o.side === 'SELL') { const h = b.holdings.find((x) => x.s === o.id); const pend = V.sum(b.orders.filter((x) => x.status === 'OPEN' && x.id === o.id && x.side === 'SELL' && x.product === 'CNC'), (x) => x.qty); if (!h || h.qty - pend < o.qty) return { ok: false, msg: `You hold ${h ? h.qty - pend : 0} free shares of ${o.id}. To short-sell, use Intraday.` }; }
     if (o.product === 'MTF') { if (!V.mtf.eligible(o.id)) return { ok: false, msg: 'MTF is available on eligible stocks only.' }; const mp = b.positions.find((x) => x.key === o.id + '|MTF'); if (o.side === 'SELL' && (!mp || mp.qty < o.qty)) return { ok: false, msg: `You hold ${mp ? Math.max(0, mp.qty) : 0} MTF shares of ${o.id}. MTF cannot be used to short-sell.` }; }
-    const need = S.required(o, px) + V.charges(o, px).total;
-    if (need > S.avail() + 0.01) return { ok: false, msg: `Insufficient funds. Need ${V.fmt.inr(need)}, available ${V.fmt.inr(Math.max(0, S.avail()))}.`, funds: true };
+    const req = S.required(o, px), need = req + V.charges(o, px).total; /* an order that needs no new margin (an exit) is never stopped for funds */
+    if (req > 0 && need > S.avail() + 0.01) return { ok: false, msg: `Insufficient funds. Need ${V.fmt.inr(need)}, available ${V.fmt.inr(Math.max(0, S.avail()))}.`, funds: true };
     if (V.link) V.link.accepted(b, o, need);
     b.orders.push(o);
     if (o.type === 'MKT') fill(b, o, q.ltp);
