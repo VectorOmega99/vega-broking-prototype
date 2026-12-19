@@ -126,6 +126,15 @@ Switch the signed-in person from the menu at the top of the console.
 - **Order tracker**: "Track" on any order.
 - **Withdrawals**: shown with their status and bank reference.
 - **Banners**: account status, incidents and announcements set in the console.
+- **Commodities**: MCX futures behind a segment activation; orders carry an MCX reference and commodity transaction tax.
+- **Mutual fund orders and plans**: one-time, SIP, XSIP by bank mandate, STP, SWP, withdrawal and switch, each with a tracker.
+
+## Commodities desk and mutual funds desk
+
+Two console screens were added with these products. Both are described with their rules in [COMMODITIES_SIP_AND_FUNDS.md](COMMODITIES_SIP_AND_FUNDS.md).
+
+- **Commodities desk** (Trading operations): open commodity positions with margin and days to the delivery period, square-off per position, commodity orders with MCX references, session times and house rules. The commodity segment can be switched per client in Risk and for everyone in Switches.
+- **Mutual funds desk** (Back office): fund orders with process, reject and journey; the SIP, STP and SWP book with its event log; bank mandates (register, reject, cancel with a second approver); holdings and reconciliation against the registrar; a manual-review mode and a test that bounces the next mandate debit. A fund order has its own ten-step path through the exchange platform (BSE StAR MF), the clearing corporation and the registrar, separate from the stock order path.
 
 ## Prototype and production
 

@@ -1,7 +1,7 @@
 /* Vega prototype — service worker: network first, cached copy when offline */
-const CACHE = 'vega-v5';
+const CACHE = 'vega-v6';
 const SHELL = ['./', 'index.html', 'css/styles.css', 'manifest.webmanifest', 'backend/bus.js', 'backend/services.js', 'icons/icon-192.png', 'icons/icon-512.png',
-  ...['core', 'data', 'market', 'options', 'store', 'charts', 'ui', 'orderpad', 'views-home', 'views-stock', 'views-portfolio', 'views-fno', 'views-invest', 'views-screener', 'views-tools', 'views-mtf', 'views-more', 'views-support', 'link', 'guide', 'pwa', 'app'].map((f) => `js/${f}.js`)];
+  ...['core', 'data', 'market', 'options', 'commodity', 'store', 'mf', 'views-commodity', 'views-mf', 'charts', 'ui', 'orderpad', 'views-home', 'views-stock', 'views-portfolio', 'views-fno', 'views-invest', 'views-screener', 'views-tools', 'views-mtf', 'views-more', 'views-support', 'link', 'guide', 'pwa', 'app'].map((f) => `js/${f}.js`)];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

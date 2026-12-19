@@ -100,6 +100,12 @@ Each entry gives what it does, where to find it, why it helps, and how others ha
 - **Why it helps:** about three in four active large-cap funds trailed their benchmark over ten years (S&P SPIVA India, secondary source). Automatic yearly increases took savings rates from 3.5% to 13.6% (Thaler & Benartzi, 2004).
 - **Elsewhere:** Groww is strong on funds; smallcase on baskets through partner brokers; INDmoney on US stocks; Trading 212 and M1 on recurring baskets. No single Indian app covers all of these with depth.
 
+**C3a. Mutual fund order types, bank mandate and stock SIP** — *Invest → Mutual funds; Invest → SIP, STP, SWP; Invest → Fund orders*
+- One fund sheet for a one-time purchase, SIP (from the Vega balance or by bank mandate, XSIP), withdrawal, SWP, STP and switch. Each shows the NAV date, the date units or money arrive, stamp duty, exit load, STT and a tax estimate before confirming.
+- Stock SIP by amount or quantity, daily, weekly or monthly, with pause, skip and an optional bank top-up.
+- Every fund order has a tracker naming each party in turn: bank, exchange platform, clearing corporation, registrar, demat.
+- Elsewhere: SIPs and direct plans are standard. Groww has described STP and SWP as web-only and limited to one fund house; Zerodha Coin runs cross-fund-house STP through the bank, as Vega does. Rules, sources and what is not built: [COMMODITIES_SIP_AND_FUNDS.md](COMMODITIES_SIP_AND_FUNDS.md).
+
 **C4. Goals and family view** — *Tools → Goals; Portfolio → Family*
 - Each goal shows the monthly amount needed and whether current SIPs cover it. Family accounts link by consent with view-only or view-and-invest rights.
 - **Elsewhere:** INDmoney tracks family net worth; Zerodha Console has a family view. Execution and planning together were not found.
@@ -123,6 +129,12 @@ Each entry gives what it does, where to find it, why it helps, and how others ha
 - Open positions show lots, P&L and margin held. Roll moves a position to the next month in one step and shows the price gap and both sets of charges first.
 - Futures count as F&O for the comprehension gate, daily loss limit, kill switch and the console's segment switch.
 - **Elsewhere:** futures trading itself is standard at every broker listed here. What Vega adds is the per-move figures and a one-step rollover with its cost shown; I did not check each competitor's rollover flow, so treat that as unverified. Prices here are simulated from spot plus a 6.5% yearly carry, and margin is a flat 12% (index) or 20% (stock) rather than the exchange's SPAN figure.
+
+**D2b. Commodities (MCX)** — *Commodities in the main menu*
+- 17 futures contracts across gold, silver, crude oil, natural gas and base metals, with lot value and margin shown in the list, not only on the ticket.
+- Contracts in their delivery period are marked Exit only; each position shows the days left before Vega closes it; roll to the next contract in one step with the cost shown.
+- The daily loss limit and kill switch cover the evening session.
+- Elsewhere: Zerodha, Upstox, Dhan, Angel One and (since late 2025) Groww offer MCX. Commodity options, NCDEX and physical delivery are offered by some of them and are not built here. Details: [COMMODITIES_SIP_AND_FUNDS.md](COMMODITIES_SIP_AND_FUNDS.md).
 
 **D3. Strategy builder** — *F&O → Strategy builder*
 - Eleven ready strategies grouped by market view. For any set of legs it shows the payoff at expiry and on a chosen date, maximum profit and loss, break-evens, chance of profit, net Greeks, and funds needed with the saving from hedging. Unlimited-risk positions are flagged. Buy legs are sent first so the hedge is in place. Any strategy can be sent to paper mode.

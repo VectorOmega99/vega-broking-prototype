@@ -18,11 +18,11 @@
 
   const fresh = () => ({
     v: 1, born: Date.now(), seq: 1000,
-    events: [], traces: [], clicks: [], orders: [], trades: [], ledger: [], payouts: [], requests: [], tickets: [], alerts: [], audit: [], approvals: [], comms: [], notes: [], cmds: [],
+    events: [], traces: [], clicks: [], orders: [], trades: [], ledger: [], payouts: [], requests: [], tickets: [], alerts: [], audit: [], approvals: [], comms: [], notes: [], cmds: [], mford: [], mandates: [], mfc: { manual: false, bounce: false },
     rev: { brokerage: 0, mtf: 0, dp: 0, statutory: 0 },
-    client: { status: 'active', statusWhy: '', seg: { intraday: true, fno: true, mtf: true }, rm: 'Ananya Rao', tags: [], dnd: false },
+    client: { status: 'active', statusWhy: '', seg: { intraday: true, fno: true, mtf: true, com: true }, rm: 'Ananya Rao', tags: [], dnd: false },
     rms: { maxOrderValue: 1000000, fatFinger: 5, maxOrdersMin: 20, banned: [], manualPayout: false, payoutStp: 200000 },
-    flags: { incident: false, announce: '', mtf: true, fno: true, intraday: true, payouts: true },
+    flags: { incident: false, announce: '', mtf: true, fno: true, intraday: true, com: true, mfund: true, payouts: true },
     overrides: { leads: {}, tickets: {}, kyc: {}, alerts: {}, recon: {}, clients: {} },
   });
 
@@ -47,13 +47,13 @@
   }
   let unsaved = false;
   function save(s) { if (api) return push(s); try { last = JSON.stringify(s); localStorage.setItem(KEY, last); } catch (e) { s.events = s.events.slice(0, 300); s.traces = s.traces.slice(0, 80); s.clicks = s.clicks.slice(0, 100); try { last = JSON.stringify(s); localStorage.setItem(KEY, last); } catch (e2) { unsaved = true; return; } } unsaved = false; } /* storage full: keep working from memory and retry on the next write */
-  const cap = (a, n) => { if (a.length > n) a.length = n; };
-  const LIMITS = { events: 900, traces: 220, clicks: 400, orders: 300, trades: 300, ledger: 400, audit: 400, comms: 200, alerts: 120, cmds: 60, tickets: 200, payouts: 200, requests: 200, approvals: 200, notes: 300 };
+  const cap = (a, n) => { if (a && a.length > n) a.length = n; };
+  const LIMITS = { events: 900, traces: 220, clicks: 400, orders: 300, trades: 300, ledger: 400, audit: 400, comms: 200, alerts: 120, cmds: 60, tickets: 200, payouts: 200, requests: 200, approvals: 200, notes: 300, mford: 300, mandates: 60 };
   const trim = (s) => { Object.keys(LIMITS).forEach((k) => cap(s[k], LIMITS[k])); return s; };
 
   const VB = (window.VB = {
     CID: 'VG100001',
-    SYS: { APP: 'Customer app', GW: 'API gateway', OMS: 'Order management', RMS: 'Risk management', EXCH: 'Exchange', BO: 'Back office', DP: 'Depository', BANK: 'Bank & payments', COMMS: 'Notifications', CRM: 'CRM', CX: 'Service desk', KYC: 'Account ops', SURV: 'Surveillance', ADMIN: 'Admin' },
+    SYS: { APP: 'Customer app', GW: 'API gateway', OMS: 'Order management', RMS: 'Risk management', EXCH: 'Exchange', BO: 'Back office', DP: 'Depository', BANK: 'Bank & payments', COMMS: 'Notifications', CRM: 'CRM', CX: 'Service desk', KYC: 'Account ops', MFX: 'MF platform (BSE StAR MF)', RTA: 'Registrar (CAMS / KFintech)', SURV: 'Surveillance', ADMIN: 'Admin' },
     state() { if (!mem) mem = load(); return mem; },
     // one read-modify-write per customer or staff action; nested calls share the same transaction
     tx(fn) {

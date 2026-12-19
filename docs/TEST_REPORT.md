@@ -1,6 +1,6 @@
 # Vega test report
 
-Run date: 19 December 2026. Result: **142 of 142 automated checks pass** across 14 categories, covering the customer app and the console together. The full run takes about 5 minutes 20 seconds.
+Run date: 19 December 2026. Result: **154 of 154 automated checks pass** across 14 categories, covering the customer app and the console together. The full run takes about 6 minutes 10 seconds.
 
 ## How to run it
 
@@ -45,7 +45,7 @@ After the first run, the system was split into five projects on five ports: back
 | Order on the mobile site (8774) shows on the desktop site (8771), and the reverse | Confirmed: cash and order book matched on both within about 3 seconds |
 | Console lists each order with the site it came from | Confirmed: "Mobile app" and "Web app" |
 | Mobile site shows the phone layout (bottom bar); desktop site shows the side menu | Confirmed |
-| Full 142-check suite on the test runner's own site (8773) | 142 of 142 pass |
+| Full 154-check suite on the test runner's own site (8773) | 154 of 154 pass |
 
 These separate-site checks were done by hand through the browser, once. They are not yet part of the automated suite, which runs the app and console in single-site mode.
 
@@ -53,10 +53,10 @@ These separate-site checks were done by hand through the browser, once. They are
 
 | Category | Checks | Pass | What was covered |
 |---|---|---|---|
-| Smoke | 6 | 6 | All 41 files served; app and console start with no script errors; all 34 app screens and 46 console screens and tabs render; install files valid |
+| Smoke | 6 | 6 | All 46 files served; app and console start with no script errors; all 39 app screens and 51 console screens and tabs render; install files valid |
 | Sanity | 4 | 4 | An order reaches the console; IPO, Help and DDPI are present; a withdrawal reaches the payout queue; a ticket reaches the desk |
-| Unit | 35 | 35 | Charges per product; futures pricing, charges, margin and contract-value limit; MTF margin tiers and interest; each of the 7 central risk rules at and around its limit (16 cases); audit chain; journey log; IDs; surveillance de-duplication; suitability rules; permission matrix; export escaping; settlement date |
-| Integration | 22 | 22 | Order path across 8 systems in order; futures gate, lot check, entry, console view, exit and rollover; funds and RMS rejections; T-PIN and DDPI; payout approve and reject; ticket round trip; block and two-person restore; scrip restriction; incident mode; call-and-trade; square-off; goodwill credit; announcement; IPO bid to allotment; paper trades stay local; reconciliation after all of it |
+| Unit | 41 | 41 | Commodity lots, expiries, CTT, margin, delivery period and pre-expiry margin; fund NAV dates and cut-offs; FIFO sale with exit load and tax split; plan dates; mandate limits; charges per product; futures pricing, charges, margin and contract-value limit; MTF margin tiers and interest; each of the 7 central risk rules at and around its limit (16 cases); audit chain; journey log; IDs; surveillance de-duplication; suitability rules; permission matrix; export escaping; settlement date |
+| Integration | 28 | 28 | Commodity gate, MCX routing, desk view, delivery-period block and segment switch; fund purchase through to allotment and tracker; SWP, STP and cross-fund-house rule; mandate, XSIP, bounced debit and three-miss cancellation; desk rejection returning money and units; stock SIP from the SIP engine; order path across 8 systems in order; futures gate, lot check, entry, console view, exit and rollover; funds and RMS rejections; T-PIN and DDPI; payout approve and reject; ticket round trip; block and two-person restore; scrip restriction; incident mode; call-and-trade; square-off; goodwill credit; announcement; IPO bid to allotment; paper trades stay local; reconciliation after all of it |
 | System | 5 | 5 | A new customer's whole lifecycle through real screen clicks: first run, pay-in, buy, track, blocked sale, DDPI, sale, withdrawal, then the same story checked in the console |
 | Regression | 10 | 10 | Every defect fixed earlier: F&O tour gate, Home sign, MTF short sale, MTF interest on exit, notification loop, lost console changes, order source, guide coverage, phone overflow, rejection next steps |
 | UAT | 11 | 11 | One acceptance statement per role: investor, trader, customer, service agent, risk analyst, operations, compliance, sales, management, product owner |
@@ -114,5 +114,5 @@ Defects found and fixed during the build, before this suite, are kept as regress
 - **Authentication and server-side security.** There is no sign-in. Permissions are checked in the page and anyone with the browser can edit stored data. No penetration test, dependency scan or third-party audit was done.
 - **Real users.** No customer or staff member outside the build has used the product. Task time, comprehension and trust need sessions with 5 to 8 customers and 3 to 5 staff per role.
 - **Screen readers and keyboard-only use** were not walked through by a person.
-- **Automated tests of the separate-site mode.** The 142 checks run in single-site mode. The link through the backend service was verified by hand and by the service's own 17 tests.
+- **Automated tests of the separate-site mode.** The 154 checks run in single-site mode. The link through the backend service was verified by hand and by the service's own 17 tests.
 - **Heavy load through the backend service.** Each action sends the whole record to the service; this was not load-tested.

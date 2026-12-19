@@ -19,7 +19,7 @@
     demoTrades.sort((a, b) => a.ts - b.ts);
     return {
       v: 1, onboarded: false, persona: null, mode: 'lite', theme: 'dark', paper: false,
-      fnoOk: false, kill: false, killUntil: 0, risk: { maxLoss: 5000, maxOrders: 25, cooloff: true, mtfCap: 30 },
+      fnoOk: false, comOk: false, kill: false, killUntil: 0, risk: { maxLoss: 5000, maxOrders: 25, cooloff: true, mtfCap: 30 },
       acct: {
         live: {
           cash: 184250.4,
@@ -37,7 +37,7 @@
       notifs: [{ ts: now - 36e5, title: 'Welcome to Vega', body: 'This is a prototype with simulated prices. Explore freely — no real money moves.', kind: 'info', read: false }],
       baskets: [], goals: [{ gid: 'g1', n: 'Home down-payment', target: 2500000, years: 6, ret: 12 }],
       sips: [{ sid: 's1', kind: 'MF', ref: 'mf1', amt: 10000, day: 5, stepUp: 10, on: true }, { sid: 's2', kind: 'MF', ref: 'mf2', amt: 5000, day: 10, stepUp: 10, on: true }],
-      mf: [{ id: 'mf1', units: 1490.2, invested: 280000 }, { id: 'mf2', units: 1810.5, invested: 135000 }],
+      mf: [{ id: 'mf1', units: 1490.2, invested: 280000 }, { id: 'mf2', units: 1810.5, invested: 135000 }, { id: 'mf14', units: 36.34, invested: 142000 }], mfo: [], mandates: [],
       ddpi: 'none', edis: '', lessons: {}, ipo: {}, global: [], bonds: [], chat: [], notifPrefs: { orders: true, risk: true, portfolio: true, price: false, promo: false }, lang: 'English',
     };
   }
@@ -61,6 +61,7 @@
     const inst = V.inst(o.id), val = px * o.qty, buy = o.side === 'BUY';
     let brokerage = 0, stt = 0, txn = 0, stamp = 0, dp = 0;
     if (inst.kind === 'OPT') { brokerage = 15; stt = buy ? 0 : val * 0.001; txn = val * 0.0003503; stamp = buy ? val * 0.00003 : 0; }
+    else if (inst.kind === 'COM') { brokerage = Math.min(20, val * 0.0003); stt = buy ? 0 : val * 0.0001; txn = val * 0.000021; stamp = buy ? val * 0.00002 : 0; } /* stt holds CTT here: 0.01% on the sell side of non-farm commodity futures */
     else if (inst.kind === 'FUT') { brokerage = Math.min(15, val * 0.0003); stt = buy ? 0 : val * 0.0002; txn = val * 0.0000173; stamp = buy ? val * 0.00002 : 0; }
     else if (o.product === 'CNC' || o.product === 'MTF') { brokerage = o.product === 'MTF' ? Math.min(15, val * 0.0003) : 0; stt = val * 0.001; txn = val * 0.0000297; stamp = buy ? val * 0.00015 : 0; dp = buy ? 0 : 15.34; }
     else { brokerage = Math.min(15, val * 0.0003); stt = buy ? 0 : val * 0.00025; txn = val * 0.0000297; stamp = buy ? val * 0.00003 : 0; }
@@ -106,6 +107,7 @@
       if (!p.qty) return; const inst = V.inst(p.id);
       if (inst.kind === 'OPT') (groups[inst.u] = groups[inst.u] || []).push({ id: p.id, side: Math.sign(p.qty), qty: Math.abs(p.qty), price: p.avg });
       else if (inst.kind === 'FUT') m += Math.abs(p.qty) * p.avg * V.opt.fut.rate(inst.u);
+      else if (inst.kind === 'COM') m += Math.abs(p.qty) * p.avg * V.com.rate(inst.u, p.id);
       else m += Math.abs(p.qty) * p.avg * (p.product === 'MTF' ? V.mtf.mp(p.id) : 0.2);
     });
     Object.values(groups).forEach((legs) => { m += V.opt.analyze(legs).required; });
@@ -134,7 +136,7 @@
   S.holdDay = () => V.sum(S.book().holdings, (h) => h.qty * (V.mkt.q(h.s).ltp - V.mkt.q(h.s).prev));
   S.posPnl = () => V.sum(S.book().positions, (p) => p.qty * (V.mkt.q(p.id).ltp - p.avg) + p.realized);
   S.posDay = () => { const d0 = new Date(); d0.setHours(0, 0, 0, 0); return V.sum(S.book().positions, (p) => { const q = V.mkt.q(p.id); return (p.ts || 0) < d0.getTime() ? p.qty * (q.ltp - q.prev) : p.qty * (q.ltp - p.avg) + p.realized; }); };
-  S.mfVal = () => (V.state.paper ? 0 : V.sum(V.state.mf, (m) => m.units * V.FUNDS.find((f) => f.id === m.id).nav));
+  S.mfVal = () => (V.state.paper ? 0 : V.sum(V.state.mf, (m) => { const f = V.FUNDS.find((x) => x.id === m.id); return f ? m.units * f.nav : 0; }));
   S.mfInv = () => (V.state.paper ? 0 : V.sum(V.state.mf, (m) => m.invested));
   S.todayTrades = () => { const d0 = new Date(); d0.setHours(0, 0, 0, 0); return S.book().trades.filter((t) => t.ts >= d0.getTime() && !t.demo); };
   S.todayOrders = () => { const d0 = new Date(); d0.setHours(0, 0, 0, 0); return S.book().orders.filter((o) => o.ts >= d0.getTime()); };
@@ -148,6 +150,13 @@
     if (closing) return null; // exits are never blocked
     if (stt.paper) return null;
     const der = inst.kind === 'OPT' || inst.kind === 'FUT';
+    if (inst.kind === 'COM') {
+      const pos = S.book().positions.find((p) => p.id === o.id && p.product === o.product), closing = pos && pos.qty && Math.sign(pos.qty) !== (o.side === 'BUY' ? 1 : -1) && o.qty <= Math.abs(pos.qty);
+      if (stt.kill && !closing) return 'Kill switch is on. New commodity trades are blocked for today.';
+      if (!stt.comOk && !stt.paper) return 'The commodity segment is not active on your account. Activate it from Commodities.';
+      if (o.qty / inst.lot > V.CMAP[inst.u].maxLots) return `MCX accepts at most ${V.CMAP[inst.u].maxLots} lots of ${inst.u} in one order. Split it into smaller orders.`;
+      if (!closing && V.com.tender(o.id) && !stt.paper) return `${inst.name} is in its delivery (tender) period. Vega does not allow new positions in the last ${V.com.TENDER_DAYS} trading days; pick the next contract.`;
+    }
     if (stt.kill && (der || o.product === 'MIS')) return 'Kill switch is ON — new intraday and F&O positions are blocked. Exits are always allowed.';
     if (der && !stt.fnoOk) return 'F&O is not activated. Open the F&O tab and complete the risk check first.';
     if (o.product === 'MTF' && o.side === 'BUY') { const px = o.price || V.mkt.q(o.id).ltp, add = px * o.qty * (1 - V.mtf.mp(o.id)), lim = V.mtf.limit(), cur = V.mtf.sum().funded; if (cur + add > lim + 1) return `MTF borrowing cap reached (your own guardrail): ${V.fmt.inr(cur + add, 0)} would exceed ${V.mtf.cap()}% of your account (${V.fmt.inr(lim, 0)}).`; }
@@ -167,6 +176,15 @@
       if (o.side === 'BUY') out.push({ k: 'info', t: `Time decay costs about ${V.fmt.inr(Math.abs(q.theta) * o.qty, 0)} a day on this position.` });
       if (o.side === 'SELL') { const pos = S.book().positions.find((p) => p.id === o.id && p.qty > 0); if (!pos) out.push({ k: 'warn', t: 'Selling options has unlimited or very large risk unless hedged. Consider a spread — margin drops sharply too.' }); }
       if (o.type === 'MKT' && q.spread / q.ltp > 0.02) out.push({ k: 'warn', t: `Wide bid-ask spread (~${(q.spread / q.ltp * 100).toFixed(1)}% of premium, ≈ ${V.fmt.inr(q.spread * o.qty, 0)}). A limit order is safer.` });
+    }
+    if (inst.kind === 'COM') {
+      const c = V.CMAP[inst.u], mg = val * V.com.rate(inst.u, o.id), td = V.com.tdays(inst.exp), pos = S.book().positions.find((p) => p.id === o.id && p.product === o.product), closing = pos && pos.qty && Math.sign(pos.qty) !== (o.side === 'BUY' ? 1 : -1);
+      if (!closing) {
+        out.push({ k: 'info', t: `One lot is ${c.lotTxt}. Every ₹1 move per ${c.unit} changes this position by ${V.fmt.inr(o.qty, 0)}. You control ${V.fmt.inr(val, 0)} with about ${V.fmt.inr(mg, 0)} of margin.` });
+        out.push({ k: 'warn', t: 'Commodity prices move on global news, often late in the evening. Loss is not capped and is settled to your cash every day.' });
+        if (c.deliv === 'cash' && td <= 5) out.push({ k: 'warn', t: `Expires in ${td} trading day${td === 1 ? '' : 's'}. The exchange adds extra margin on crude oil and natural gas in the last five trading days, so this needs ${(V.com.rate(inst.u, o.id) * 100).toFixed(0)}% instead of ${(c.mr * 100).toFixed(0)}%.` });
+        if (c.deliv === 'both' && td <= V.com.TENDER_DAYS + 5) out.push({ k: 'warn', t: `Delivery contract with ${td} trading day${td === 1 ? '' : 's'} left. Vega closes open positions before the last ${V.com.TENDER_DAYS} trading days, because holding into them means giving or taking physical delivery.` });
+      }
     }
     if (inst.kind === 'FUT') {
       const dte = V.opt.dte(inst.exp), mg = val * V.opt.fut.rate(inst.u), pos = S.book().positions.find((p) => p.id === o.id && p.product === o.product), closing = pos && pos.qty && Math.sign(pos.qty) !== (o.side === 'BUY' ? 1 : -1);
@@ -214,7 +232,7 @@
     const b = S.book(), q = V.mkt.q(o.id), inst = V.inst(o.id);
     o = Object.assign({ oid: V.uid(), ts: Date.now(), type: 'MKT', product: 'CNC', validity: 'DAY', status: 'OPEN' }, o);
     if (!o.qty || o.qty <= 0 || o.qty % 1) return { ok: false, msg: 'Enter a valid quantity.' };
-    if ((inst.kind === 'OPT' || inst.kind === 'FUT') && o.qty % inst.lot) return { ok: false, msg: `Quantity must be a multiple of the lot size (${inst.lot}).` };
+    if ((inst.kind === 'OPT' || inst.kind === 'FUT' || inst.kind === 'COM') && o.qty % inst.lot) return { ok: false, msg: `Quantity must be a multiple of the lot size (${inst.lot}).` };
     if (inst.kind === 'IDX') return { ok: false, msg: 'Indices cannot be traded directly — use options or an index fund.' };
     const blk = S.riskBlock(o); if (blk) return { ok: false, msg: blk, risk: true };
     const px = o.type === 'MKT' || o.type === 'SLM' ? q.ltp : o.price;

@@ -16,6 +16,7 @@
     if (op.side === 'SELL' && op.product === 'CNC' && h) { const pl = (p - h.avg) * Math.min(o.qty, h.qty); extra = ui.banner(pl >= 0 ? 'info' : 'warn', `You are booking ${ui.pl(pl, 0)} on this sale (avg ${F.inr(h.avg)}). <b>Would you buy ${op.id} today at ${F.inr(p)}?</b> If yes, the purchase price shouldn't decide the exit — investors tend to sell winners early and hold losers.`, 'info'); }
     if (inst.kind === 'OPT') { const q = V.mkt.q(op.id); extra += `<div class="kv" style="grid-template-columns:repeat(4,1fr)"><div><small>Delta</small><b>${q.delta.toFixed(2)}</b></div><div><small>Theta/day</small><b>${F.inr(q.theta * o.qty * (op.side === 'BUY' ? 1 : -1), 0)}</b></div><div><small>IV</small><b>${(q.iv * 100).toFixed(1)}%</b></div><div><small>Spread</small><b>${F.inr(q.spread)}</b></div></div>`; }
     if (inst.kind === 'FUT') { const q = V.mkt.q(op.id), rate = V.opt.fut.rate(inst.u); extra += `<div class="kv" style="grid-template-columns:repeat(4,1fr)"><div><small>Contract value</small><b>${F.inr(val, 0)}</b></div><div><small>Margin</small><b>${(rate * 100).toFixed(0)}%</b></div><div><small>Per ₹1 move</small><b>${F.inr(o.qty, 0)}</b></div><div><small>Vs spot</small><b>${F.sinr(q.basis)}</b></div></div>`; }
+    if (inst.kind === 'COM') { const c = V.CMAP[inst.u]; extra += `<div class="kv" style="grid-template-columns:repeat(4,1fr)"><div><small>Lot</small><b>${c.lotTxt}</b></div><div><small>Price is per</small><b>${c.unit}</b></div><div><small>Per ₹1 move</small><b>${F.inr(o.qty, 0)}</b></div><div><small>Margin</small><b>${(V.com.rate(inst.u, op.id) * 100).toFixed(0)}%</b></div></div>`; }
     const maxLoss = inst.kind === 'OPT' && op.side === 'BUY' ? `<div class="dl"><span>Maximum loss</span><b class="down">${F.inr(val + ch.total, 0)}</b></div>` : o.bracket ? `<div class="dl"><span>Risk if stop-loss hits</span><b class="down">${F.inr((p - o.bracket.sl) * o.qty + rt, 0)}</b></div><div class="dl"><span>Reward at target</span><b class="up">${F.inr((o.bracket.tgt - p) * o.qty - rt, 0)}</b></div>` : '';
     return `${extra}
       <div class="card flat" style="padding:12px">
@@ -24,7 +25,7 @@
         ${op.product === 'MTF' && op.side === 'BUY' && o.qty ? `<div class="dl"><span>You pay now (${Math.round(V.mtf.mp(op.id) * 100)}%)</span><b>${F.inr(val * V.mtf.mp(op.id), 0)}</b></div><div class="dl"><span>Vega lends you</span><b>${F.inr(val * (1 - V.mtf.mp(op.id)), 0)}</b></div><div class="dl"><span>Interest (${(V.mtf.rate * 100).toFixed(2)}% a year)</span><b class="down">${F.inr(val * (1 - V.mtf.mp(op.id)) * V.mtf.rate / 365)} a day</b></div><div class="dl"><span>Margin call if price falls to</span><b>${F.inr(V.mtf.callPx({ id: op.id, avg: p }))}</b></div>` : ''}
         <div class="dl"><span>Available</span><b class="${avail < need + ch.total ? 'down' : ''}">${F.inr(Math.max(0, avail))}</b></div>
         <details><summary class="dl" style="cursor:pointer"><span>All-in charges ▾</span><b>${F.inr(ch.total)}</b></summary>
-          <div class="small" style="padding:4px 0 2px">${[['Brokerage', ch.brokerage], ['STT', ch.stt], ['Exchange txn', ch.txn], ['SEBI fee', ch.sebi], ['Stamp duty', ch.stamp], ['GST', ch.gst], ['DP charge', ch.dp]].map(([l, v]) => `<div class="dl" style="padding:2px 0"><span>${l}</span><span>${F.inr(v)}</span></div>`).join('')}</div></details>
+          <div class="small" style="padding:4px 0 2px">${[['Brokerage', ch.brokerage], [inst.kind === 'COM' ? 'CTT' : 'STT', ch.stt], ['Exchange txn', ch.txn], ['SEBI fee', ch.sebi], ['Stamp duty', ch.stamp], ['GST', ch.gst], ['DP charge', ch.dp]].map(([l, v]) => `<div class="dl" style="padding:2px 0"><span>${l}</span><span>${F.inr(v)}</span></div>`).join('')}</div></details>
         <div class="dl"><span>Break-even after a round trip</span><b>${o.qty ? `${op.side === 'BUY' ? '+' : '−'}${F.num(bePts)} pts (${(bePts / p * 100).toFixed(2)}%)` : '—'}</b></div>
         ${maxLoss}
       </div>
@@ -32,13 +33,13 @@
   }
 
   function render() {
-    const inst = V.inst(op.id), q = V.mkt.q(op.id), pro = V.state.mode === 'pro', opt = inst.kind === 'OPT' || inst.kind === 'FUT', buy = op.side === 'BUY';
+    const inst = V.inst(op.id), q = V.mkt.q(op.id), pro = V.state.mode === 'pro', opt = inst.kind !== 'EQ' && inst.kind !== 'IDX', buy = op.side === 'BUY';
     const prods = opt ? [['NRML', pro ? 'NRML' : 'Carry forward'], ['MIS', 'Intraday']] : [['CNC', 'Delivery'], ['MIS', 'Intraday']].concat(V.mtf.eligible(op.id) ? [['MTF', `${pro ? 'MTF' : 'Pay later'} ${F.num(V.mtf.lev(op.id), 1).replace('.0', '')}×`]] : []);
     const types = pro ? [['MKT', 'Market'], ['LMT', 'Limit'], ['SL', 'SL'], ['SLM', 'SL-M']] : [['MKT', 'Market'], ['LMT', 'Limit']];
     const lots = opt ? Math.round((+op.qty || 0) / inst.lot) : 0;
     V.modal.open(`
       <div class="op-h ${buy ? 'buy' : 'sell'}">
-        <div class="row sp"><div><h2>${opt ? V.esc(inst.name) : op.id}</h2><small class="muted">${opt ? 'NFO · lot ' + inst.lot : 'NSE · ' + V.esc(inst.name)}${V.state.paper ? ' · <span class="badge paper">PAPER</span>' : ''}</small></div><button class="iconbtn" data-act="closeModal" aria-label="Close">${V.icon('x')}</button></div>
+        <div class="row sp"><div><h2>${opt ? V.esc(inst.name) : op.id}</h2><small class="muted">${inst.kind === 'COM' ? 'MCX · lot ' + inst.lotTxt : opt ? 'NFO · lot ' + inst.lot : 'NSE · ' + V.esc(inst.name)}${V.state.paper ? ' · <span class="badge paper">PAPER</span>' : ''}</small></div><button class="iconbtn" data-act="closeModal" aria-label="Close">${V.icon('x')}</button></div>
         <div class="row sp" style="margin-top:10px"><div><b style="font-size:20px">${ui.q(op.id)}</b> <small>${ui.q(op.id, 'chg')}</small></div>${ui.seg([['BUY', 'Buy'], ['SELL', 'Sell']], op.side, 'opSide', buy ? 'buy' : 'sell')}</div>
       </div>
       <div class="op-b">
@@ -65,7 +66,7 @@
     open(o) {
       const inst = V.inst(o.id); if (inst.kind === 'IDX') { V.toast(`<b>${o.id} is an index</b><br>Trade it through options (F&O) or an index fund (Invest).`, 'info'); return; }
       const q = V.mkt.q(o.id);
-      const der = inst.kind === 'OPT' || inst.kind === 'FUT', fut = inst.kind === 'FUT';
+      const der = inst.kind !== 'EQ' && inst.kind !== 'IDX', fut = inst.kind === 'FUT' || inst.kind === 'COM';
       op = Object.assign({ side: 'BUY', qty: der ? inst.lot : 1, product: der ? 'NRML' : 'CNC', type: 'MKT', price: q.ltp, trigger: '', validity: 'DAY', bracket: false, sl: V.r2(q.ltp * (fut ? 0.99 : der ? 0.7 : 0.97)), tgt: V.r2(q.ltp * (fut ? 1.02 : der ? 1.6 : 1.06)) }, o);
       if (o.price) op.type = 'LMT';
       render();
@@ -74,7 +75,7 @@
     isOpen: () => !!op,
     place() { V.actions.opPlace(); },
   };
-  const setQtyLabel = () => { const b = $('#op-go'); if (b) { const inst = V.inst(op.id); b.firstChild.textContent = `${op.side === 'BUY' ? 'Buy' : 'Sell'} ${op.qty || 0} ${inst.kind === 'OPT' || inst.kind === 'FUT' ? inst.short : op.id}${V.state.paper ? ' (paper)' : ''}`; } };
+  const setQtyLabel = () => { const b = $('#op-go'); if (b) { const inst = V.inst(op.id); b.firstChild.textContent = `${op.side === 'BUY' ? 'Buy' : 'Sell'} ${op.qty || 0} ${inst.short && inst.kind !== 'EQ' && inst.kind !== 'IDX' ? inst.short : op.id}${V.state.paper ? ' (paper)' : ''}`; } };
   V.actions.opSide = (d) => { op.side = d.k; render(); };
   V.actions.opProd = (d) => { op.product = d.k; render(); };
   V.actions.opType = (d) => { op.type = d.k; if (!op.price) op.price = V.mkt.q(op.id).ltp; if ((d.k === 'SL' || d.k === 'SLM') && !op.trigger) op.trigger = V.r2(V.mkt.q(op.id).ltp * (op.side === 'BUY' ? 1.01 : 0.99)); render(); };

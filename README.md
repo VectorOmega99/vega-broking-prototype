@@ -39,7 +39,8 @@ The mobile app and the desktop app are the same customer account. Cash, holdings
 | Order ticket | All-in charges, break-even move, margin, stop-loss + target, risk-based sizing, nudges |
 | Portfolio | Holdings, positions, analytics and stress test, tax planner, family view |
 | F&O | Comprehension gate, option chain, futures (three monthly contracts, margin, rollover), strategy builder with payoff and chance of profit, pulse, scalper |
-| Invest | Direct mutual funds, baskets, IPO, bonds, US stocks, SIPs |
+| Commodities | MCX futures: 17 contracts in gold, silver, energy and base metals; lot value and margin up front; delivery-period protection; rollover |
+| Invest | Direct mutual funds (one-time, SIP, XSIP by bank mandate, STP, SWP, withdraw, switch), stock SIP, fund order tracker, baskets, IPO, bonds, US stocks |
 | Screener | Plain-English queries with the interpretation shown |
 | Tools | Journal, guardrails and kill switch, backtester, paper trading, alerts, baskets, calculators, goals |
 | Copilot | Explains from your data with sources; never recommends; never places an order |
@@ -57,11 +58,11 @@ Best way to follow one customer click: open **Mission control** (the console's f
 
 Also added to the app: DDPI, IPO in the main menu, Help and support, an order tracker, and withdrawal status.
 
-Details: [docs/CONSOLE_AND_BACKEND.md](docs/CONSOLE_AND_BACKEND.md).
+Details: [docs/CONSOLE_AND_BACKEND.md](docs/CONSOLE_AND_BACKEND.md). Commodities, stock SIP and the mutual fund order types, with their rules, sources and comparisons: [docs/COMMODITIES_SIP_AND_FUNDS.md](docs/COMMODITIES_SIP_AND_FUNDS.md).
 
 ## Tests
 
-Open http://localhost:8773/tests/ and press Run all (or add `?run`). 142 checks across smoke, sanity, unit, integration, system, regression, UAT, load, stress, spike, soak, security, usability and compatibility. Results, measured figures and what is not covered: [docs/TEST_REPORT.md](docs/TEST_REPORT.md). The backend service has 17 tests of its own: `./vega test`.
+Open http://localhost:8773/tests/ and press Run all (or add `?run`). 154 checks across smoke, sanity, unit, integration, system, regression, UAT, load, stress, spike, soak, security, usability and compatibility. Results, measured figures and what is not covered: [docs/TEST_REPORT.md](docs/TEST_REPORT.md). The backend service has 17 tests of its own: `./vega test`.
 
 ## Structure
 
@@ -80,7 +81,7 @@ js/views-*.js         one file per area
 js/app.js             router and live updates
 js/link.js            connects the app to the backend systems
 backend/              shared record, gateway, OMS, RMS, back office, straight-through engine
-console/              internal console (30 screens)
+console/              internal console (32 screens)
 tests/                automated test suite
 services/backend/     backend service (server.py, its tests, its data)
 services/desktop/      server for the desktop app site
