@@ -13,10 +13,11 @@
       const c = s.client, R = s.rms, F = s.flags, out = [], add = (name, ok, note = '') => out.push({ name, ok, note });
       add('Client status', c.status === 'active' || (c.status === 'exitonly' && m.closing), c.status === 'blocked' ? 'Account blocked by RMS' + (c.statusWhy ? ': ' + c.statusWhy : '') : c.status === 'exitonly' ? 'Account is exit-only' + (c.statusWhy ? ': ' + c.statusWhy : '') : 'Active');
       add('Trading mode', !F.incident || m.closing, F.incident ? 'Incident mode: only exits are accepted right now' : 'Normal');
-      const seg = m.kind === 'OPT' ? 'fno' : o.product === 'MTF' ? 'mtf' : o.product === 'MIS' ? 'intraday' : null;
+      const seg = m.kind === 'OPT' || m.kind === 'FUT' ? 'fno' : o.product === 'MTF' ? 'mtf' : o.product === 'MIS' ? 'intraday' : null;
       add('Segment enabled', !seg || m.closing || (c.seg[seg] && F[seg]), seg ? (!F[seg] ? `${seg.toUpperCase()} is switched off for all clients` : !c.seg[seg] ? `${seg.toUpperCase()} is disabled for this client` : seg.toUpperCase() + ' enabled') : 'Delivery');
       add('Scrip restriction', m.closing || !R.banned.includes(m.sym), R.banned.includes(m.sym) ? `${m.sym} is restricted: no fresh positions` : 'None');
-      add('Single-order value', m.value <= R.maxOrderValue, `${inr(m.value)} vs limit ${inr(R.maxOrderValue)}`);
+      const cap = m.kind === 'FUT' ? R.maxOrderValue * 5 : R.maxOrderValue; // a future's value is the whole contract, so its limit is set on contract value
+      add('Single-order value', m.value <= cap, `${inr(m.value)} vs ${m.kind === 'FUT' ? 'futures contract-value ' : ''}limit ${inr(cap)}`);
       const dev = o.price > 0 && m.ltp ? Math.abs(o.price - m.ltp) / m.ltp * 100 : 0;
       add('Price reasonability', dev <= R.fatFinger, o.price > 0 ? `${dev.toFixed(1)}% from last price, limit ${R.fatFinger}%` : 'Market order');
       const rate = s.orders.filter((x) => Date.now() - x.ts < 6e4).length;

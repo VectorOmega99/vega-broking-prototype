@@ -117,6 +117,13 @@ Each entry gives what it does, where to find it, why it helps, and how others ha
 **D2. Option chain** — *F&O → Option chain*
 - Live prices, open-interest bars, IV and delta, with put-call ratio, max pain, ATM IV and the move the market is pricing in. B and S buttons collect legs for the builder.
 
+**D2a. Futures** — *F&O → Futures*
+- Three monthly contracts for each index and stock, with price, gap to spot and the yearly carry it implies, open interest, contract value and margin for one lot. Buy and Sell open the normal ticket with carry-forward or intraday.
+- The screen and the ticket show rupees per ₹1 move and what a 1%, 2% and 5% move does to one lot as a share of margin. The ticket warns that loss is not capped and that profit and loss is settled daily. Stock futures near expiry carry a delivery warning.
+- Open positions show lots, P&L and margin held. Roll moves a position to the next month in one step and shows the price gap and both sets of charges first.
+- Futures count as F&O for the comprehension gate, daily loss limit, kill switch and the console's segment switch.
+- **Elsewhere:** futures trading itself is standard at every broker listed here. What Vega adds is the per-move figures and a one-step rollover with its cost shown; I did not check each competitor's rollover flow, so treat that as unverified. Prices here are simulated from spot plus a 6.5% yearly carry, and margin is a flat 12% (index) or 20% (stock) rather than the exchange's SPAN figure.
+
 **D3. Strategy builder** — *F&O → Strategy builder*
 - Eleven ready strategies grouped by market view. For any set of legs it shows the payoff at expiry and on a chosen date, maximum profit and loss, break-evens, chance of profit, net Greeks, and funds needed with the saving from hedging. Unlimited-risk positions are flagged. Buy legs are sent first so the hedge is in place. Any strategy can be sent to paper mode.
 - **Elsewhere:** Sensibull (₹800 a month, free for Zerodha users) and Opstra (₹1,300 a month) are add-ons, per third-party sources. tastytrade is the global reference for payoff and probability on the ticket, though its mobile app lacks curve analysis.
@@ -182,6 +189,7 @@ Each entry gives what it does, where to find it, why it helps, and how others ha
 | Portfolio health score and stress test | ● | ○ | ○ | ○ | ○ | ○ |
 | Tax planner (gain and loss harvesting) | ● | ◐ loss report | ○ | ○ | ○ | ○ |
 | Family view and goals | ● | ◐ family view | ○ | ○ | ○ | ○ |
+| Index and stock futures | ● | ● | ● | ● | ● | ● |
 | Strategy builder with payoff and chance of profit | ● | ◐ Sensibull | ◐ | ◐ | ◐ | ● |
 | Hedge-aware margin before a multi-leg order | ● | ● | ◐ | ◐ | ◐ | ● |
 | GTT / OCO | ● | ● | ● | ● | ● | ● |

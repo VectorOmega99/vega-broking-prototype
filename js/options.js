@@ -110,8 +110,25 @@
     ].map((s) => ({ ...s, legs: s.legs.map((l) => { const id = O.id(u, exp, l.k, l.t); return { id, side: l.side, qty: O.lot(u), price: O.quote(id).ltp }; }) }));
   };
 
+  // ---------- futures: monthly contracts priced at spot plus cost of carry ----------
+  const FU = (O.fut = {});
+  let monthly = null;
+  FU.expiries = () => { if (monthly) return monthly; const now = new Date(), out = []; let y = now.getFullYear(), m = now.getMonth(); while (out.length < 3) { const e = iso(lastTue(y, m)); if (expTime(e) > now.getTime()) out.push(e); m++; if (m > 11) { m = 0; y++; } } return (monthly = out); };
+  FU.id = (u, e) => `FUT:${u}:${e}`;
+  FU.parse = (id) => { const [, u, exp] = id.split(':'); return { u, exp }; };
+  FU.rate = (u) => (V.SMAP[u].idx ? 0.12 : 0.2); // margin as a share of contract value (SPAN plus exposure, simplified)
+  FU.quote = (id) => {
+    const i = FU.parse(id), uq = V.mkt.q(i.u), T = O.T(i.exp), n = Math.max(0, FU.expiries().indexOf(i.exp)), r = V.rng(V.hash('fut' + i.u + i.exp));
+    const tilt = 1 + (r() - 0.45) * 0.0008, tick = (x) => Math.max(0.05, Math.round(x * 20) / 20);
+    const ltp = tick(uq.ltp * Math.exp(O.R * T) * tilt), prev = tick(uq.prev * Math.exp(O.R * (T + 1 / 365)) * tilt), lot = O.lot(i.u);
+    const oi = Math.round(((V.SMAP[i.u].idx ? 1.4e7 : 2.2e7 / Math.sqrt(uq.ltp)) * [1, 0.22, 0.05][n] * (0.7 + r() * 0.6)) / lot) * lot;
+    return { s: id, ltp, prev, open: prev, high: Math.max(ltp, prev), low: Math.min(ltp, prev), chg: ltp - prev, chgp: ((ltp - prev) / prev) * 100, spot: uq.ltp, basis: ltp - uq.ltp, carry: (Math.log(ltp / uq.ltp) / T) * 100, oi, oichg: +((r() - 0.45) * 14).toFixed(1), spread: tick(ltp * 0.0002), vol: Math.round(oi * 0.35), dir: uq.dir, delta: 1 };
+  };
+  V.isDer = (id) => { const k = V.inst(id).kind; return k === 'OPT' || k === 'FUT'; };
+
   // generic instrument resolver
   V.inst = (id) => {
+    if (id.startsWith('FUT:')) { const i = FU.parse(id); return { id, kind: 'FUT', u: i.u, exp: i.exp, lot: O.lot(i.u), name: `${i.u} ${O.expLabel(i.exp)} FUT`, short: `${i.u} FUT` }; }
     if (id.startsWith('OPT:')) { const i = O.parse(id); return { id, kind: 'OPT', u: i.u, exp: i.exp, k: i.k, t: i.t, lot: O.lot(i.u), name: `${i.u} ${O.expLabel(i.exp)} ${i.k} ${i.t}`, short: `${i.k} ${i.t}` }; }
     const s = V.SMAP[id]; return { id, kind: s.idx ? 'IDX' : 'EQ', name: s.n, lot: 1, short: s.s, sec: s.sec };
   };

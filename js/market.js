@@ -63,6 +63,7 @@
   // quote for any instrument id (equity / index here; options are resolved in options.js)
   M.q = (id) => {
     if (id && id.startsWith('OPT:')) return V.opt.quote(id);
+    if (id && id.startsWith('FUT:')) return V.opt.fut.quote(id);
     const q = Q[id]; if (!q) return null;
     q.chg = q.ltp - q.prev; q.chgp = (q.chg / q.prev) * 100;
     return q;

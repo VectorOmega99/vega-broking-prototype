@@ -38,7 +38,7 @@ The mobile app and the desktop app are the same customer account. Cash, holdings
 | Stock page | Live chart with indicators, trade from chart, depth, scorecard, financials, technicals, news |
 | Order ticket | All-in charges, break-even move, margin, stop-loss + target, risk-based sizing, nudges |
 | Portfolio | Holdings, positions, analytics and stress test, tax planner, family view |
-| F&O | Comprehension gate, option chain, strategy builder with payoff and chance of profit, pulse, scalper |
+| F&O | Comprehension gate, option chain, futures (three monthly contracts, margin, rollover), strategy builder with payoff and chance of profit, pulse, scalper |
 | Invest | Direct mutual funds, baskets, IPO, bonds, US stocks, SIPs |
 | Screener | Plain-English queries with the interpretation shown |
 | Tools | Journal, guardrails and kill switch, backtester, paper trading, alerts, baskets, calculators, goals |
@@ -61,7 +61,7 @@ Details: [docs/CONSOLE_AND_BACKEND.md](docs/CONSOLE_AND_BACKEND.md).
 
 ## Tests
 
-Open http://localhost:8773/tests/ and press Run all (or add `?run`). 137 checks across smoke, sanity, unit, integration, system, regression, UAT, load, stress, spike, soak, security, usability and compatibility. Results, measured figures and what is not covered: [docs/TEST_REPORT.md](docs/TEST_REPORT.md). The backend service has 17 tests of its own: `./vega test`.
+Open http://localhost:8773/tests/ and press Run all (or add `?run`). 142 checks across smoke, sanity, unit, integration, system, regression, UAT, load, stress, spike, soak, security, usability and compatibility. Results, measured figures and what is not covered: [docs/TEST_REPORT.md](docs/TEST_REPORT.md). The backend service has 17 tests of its own: `./vega test`.
 
 ## Structure
 

@@ -15,6 +15,7 @@
     let extra = '';
     if (op.side === 'SELL' && op.product === 'CNC' && h) { const pl = (p - h.avg) * Math.min(o.qty, h.qty); extra = ui.banner(pl >= 0 ? 'info' : 'warn', `You are booking ${ui.pl(pl, 0)} on this sale (avg ${F.inr(h.avg)}). <b>Would you buy ${op.id} today at ${F.inr(p)}?</b> If yes, the purchase price shouldn't decide the exit — investors tend to sell winners early and hold losers.`, 'info'); }
     if (inst.kind === 'OPT') { const q = V.mkt.q(op.id); extra += `<div class="kv" style="grid-template-columns:repeat(4,1fr)"><div><small>Delta</small><b>${q.delta.toFixed(2)}</b></div><div><small>Theta/day</small><b>${F.inr(q.theta * o.qty * (op.side === 'BUY' ? 1 : -1), 0)}</b></div><div><small>IV</small><b>${(q.iv * 100).toFixed(1)}%</b></div><div><small>Spread</small><b>${F.inr(q.spread)}</b></div></div>`; }
+    if (inst.kind === 'FUT') { const q = V.mkt.q(op.id), rate = V.opt.fut.rate(inst.u); extra += `<div class="kv" style="grid-template-columns:repeat(4,1fr)"><div><small>Contract value</small><b>${F.inr(val, 0)}</b></div><div><small>Margin</small><b>${(rate * 100).toFixed(0)}%</b></div><div><small>Per ₹1 move</small><b>${F.inr(o.qty, 0)}</b></div><div><small>Vs spot</small><b>${F.sinr(q.basis)}</b></div></div>`; }
     const maxLoss = inst.kind === 'OPT' && op.side === 'BUY' ? `<div class="dl"><span>Maximum loss</span><b class="down">${F.inr(val + ch.total, 0)}</b></div>` : o.bracket ? `<div class="dl"><span>Risk if stop-loss hits</span><b class="down">${F.inr((p - o.bracket.sl) * o.qty + rt, 0)}</b></div><div class="dl"><span>Reward at target</span><b class="up">${F.inr((o.bracket.tgt - p) * o.qty - rt, 0)}</b></div>` : '';
     return `${extra}
       <div class="card flat" style="padding:12px">
@@ -31,7 +32,7 @@
   }
 
   function render() {
-    const inst = V.inst(op.id), q = V.mkt.q(op.id), pro = V.state.mode === 'pro', opt = inst.kind === 'OPT', buy = op.side === 'BUY';
+    const inst = V.inst(op.id), q = V.mkt.q(op.id), pro = V.state.mode === 'pro', opt = inst.kind === 'OPT' || inst.kind === 'FUT', buy = op.side === 'BUY';
     const prods = opt ? [['NRML', pro ? 'NRML' : 'Carry forward'], ['MIS', 'Intraday']] : [['CNC', 'Delivery'], ['MIS', 'Intraday']].concat(V.mtf.eligible(op.id) ? [['MTF', `${pro ? 'MTF' : 'Pay later'} ${F.num(V.mtf.lev(op.id), 1).replace('.0', '')}×`]] : []);
     const types = pro ? [['MKT', 'Market'], ['LMT', 'Limit'], ['SL', 'SL'], ['SLM', 'SL-M']] : [['MKT', 'Market'], ['LMT', 'Limit']];
     const lots = opt ? Math.round((+op.qty || 0) / inst.lot) : 0;
@@ -64,7 +65,8 @@
     open(o) {
       const inst = V.inst(o.id); if (inst.kind === 'IDX') { V.toast(`<b>${o.id} is an index</b><br>Trade it through options (F&O) or an index fund (Invest).`, 'info'); return; }
       const q = V.mkt.q(o.id);
-      op = Object.assign({ side: 'BUY', qty: inst.kind === 'OPT' ? inst.lot : 1, product: inst.kind === 'OPT' ? 'NRML' : 'CNC', type: 'MKT', price: q.ltp, trigger: '', validity: 'DAY', bracket: false, sl: V.r2(q.ltp * (inst.kind === 'OPT' ? 0.7 : 0.97)), tgt: V.r2(q.ltp * (inst.kind === 'OPT' ? 1.6 : 1.06)) }, o);
+      const der = inst.kind === 'OPT' || inst.kind === 'FUT', fut = inst.kind === 'FUT';
+      op = Object.assign({ side: 'BUY', qty: der ? inst.lot : 1, product: der ? 'NRML' : 'CNC', type: 'MKT', price: q.ltp, trigger: '', validity: 'DAY', bracket: false, sl: V.r2(q.ltp * (fut ? 0.99 : der ? 0.7 : 0.97)), tgt: V.r2(q.ltp * (fut ? 1.02 : der ? 1.6 : 1.06)) }, o);
       if (o.price) op.type = 'LMT';
       render();
     },
@@ -72,7 +74,7 @@
     isOpen: () => !!op,
     place() { V.actions.opPlace(); },
   };
-  const setQtyLabel = () => { const b = $('#op-go'); if (b) { const inst = V.inst(op.id); b.firstChild.textContent = `${op.side === 'BUY' ? 'Buy' : 'Sell'} ${op.qty || 0} ${inst.kind === 'OPT' ? inst.short : op.id}${V.state.paper ? ' (paper)' : ''}`; } };
+  const setQtyLabel = () => { const b = $('#op-go'); if (b) { const inst = V.inst(op.id); b.firstChild.textContent = `${op.side === 'BUY' ? 'Buy' : 'Sell'} ${op.qty || 0} ${inst.kind === 'OPT' || inst.kind === 'FUT' ? inst.short : op.id}${V.state.paper ? ' (paper)' : ''}`; } };
   V.actions.opSide = (d) => { op.side = d.k; render(); };
   V.actions.opProd = (d) => { op.product = d.k; render(); };
   V.actions.opType = (d) => { op.type = d.k; if (!op.price) op.price = V.mkt.q(op.id).ltp; if ((d.k === 'SL' || d.k === 'SLM') && !op.trigger) op.trigger = V.r2(V.mkt.q(op.id).ltp * (op.side === 'BUY' ? 1.01 : 0.99)); render(); };

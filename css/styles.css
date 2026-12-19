@@ -294,3 +294,4 @@ button,a,[data-act]{touch-action:manipulation}
 .sup-m,.li .t small,.banner{overflow-wrap:anywhere}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 :root:not([data-theme="light"]) .btn.primary{color:#04102b}
+.fu-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}@media(max-width:780px){.fu-kpis{grid-template-columns:1fr 1fr}}

@@ -1,5 +1,5 @@
 /* Vega prototype — service worker: network first, cached copy when offline */
-const CACHE = 'vega-v4';
+const CACHE = 'vega-v5';
 const SHELL = ['./', 'index.html', 'css/styles.css', 'manifest.webmanifest', 'backend/bus.js', 'backend/services.js', 'icons/icon-192.png', 'icons/icon-512.png',
   ...['core', 'data', 'market', 'options', 'store', 'charts', 'ui', 'orderpad', 'views-home', 'views-stock', 'views-portfolio', 'views-fno', 'views-invest', 'views-screener', 'views-tools', 'views-mtf', 'views-more', 'views-support', 'link', 'guide', 'pwa', 'app'].map((f) => `js/${f}.js`)];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });

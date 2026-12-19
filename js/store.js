@@ -61,6 +61,7 @@
     const inst = V.inst(o.id), val = px * o.qty, buy = o.side === 'BUY';
     let brokerage = 0, stt = 0, txn = 0, stamp = 0, dp = 0;
     if (inst.kind === 'OPT') { brokerage = 15; stt = buy ? 0 : val * 0.001; txn = val * 0.0003503; stamp = buy ? val * 0.00003 : 0; }
+    else if (inst.kind === 'FUT') { brokerage = Math.min(15, val * 0.0003); stt = buy ? 0 : val * 0.0002; txn = val * 0.0000173; stamp = buy ? val * 0.00002 : 0; }
     else if (o.product === 'CNC' || o.product === 'MTF') { brokerage = o.product === 'MTF' ? Math.min(15, val * 0.0003) : 0; stt = val * 0.001; txn = val * 0.0000297; stamp = buy ? val * 0.00015 : 0; dp = buy ? 0 : 15.34; }
     else { brokerage = Math.min(15, val * 0.0003); stt = buy ? 0 : val * 0.00025; txn = val * 0.0000297; stamp = buy ? val * 0.00003 : 0; }
     const sebi = val * 0.000001, gst = 0.18 * (brokerage + txn + sebi);
@@ -104,6 +105,7 @@
     positions.forEach((p) => {
       if (!p.qty) return; const inst = V.inst(p.id);
       if (inst.kind === 'OPT') (groups[inst.u] = groups[inst.u] || []).push({ id: p.id, side: Math.sign(p.qty), qty: Math.abs(p.qty), price: p.avg });
+      else if (inst.kind === 'FUT') m += Math.abs(p.qty) * p.avg * V.opt.fut.rate(inst.u);
       else m += Math.abs(p.qty) * p.avg * (p.product === 'MTF' ? V.mtf.mp(p.id) : 0.2);
     });
     Object.values(groups).forEach((legs) => { m += V.opt.analyze(legs).required; });
@@ -145,8 +147,9 @@
     const closing = (o.product === 'CNC' && o.side === 'SELL') || (pos && pos.qty && Math.sign(pos.qty) !== (o.side === 'BUY' ? 1 : -1) && o.qty <= Math.abs(pos.qty));
     if (closing) return null; // exits are never blocked
     if (stt.paper) return null;
-    if (stt.kill && (inst.kind === 'OPT' || o.product === 'MIS')) return 'Kill switch is ON — new intraday and F&O positions are blocked. Exits are always allowed.';
-    if (inst.kind === 'OPT' && !stt.fnoOk) return 'F&O is not activated. Open the F&O tab and complete the risk check first.';
+    const der = inst.kind === 'OPT' || inst.kind === 'FUT';
+    if (stt.kill && (der || o.product === 'MIS')) return 'Kill switch is ON — new intraday and F&O positions are blocked. Exits are always allowed.';
+    if (der && !stt.fnoOk) return 'F&O is not activated. Open the F&O tab and complete the risk check first.';
     if (o.product === 'MTF' && o.side === 'BUY') { const px = o.price || V.mkt.q(o.id).ltp, add = px * o.qty * (1 - V.mtf.mp(o.id)), lim = V.mtf.limit(), cur = V.mtf.sum().funded; if (cur + add > lim + 1) return `MTF borrowing cap reached (your own guardrail): ${V.fmt.inr(cur + add, 0)} would exceed ${V.mtf.cap()}% of your account (${V.fmt.inr(lim, 0)}).`; }
     if (stt.risk.maxOrders && S.todayOrders().length >= stt.risk.maxOrders) return `Daily order limit of ${stt.risk.maxOrders} reached (your own guardrail). Exits are still allowed.`;
     if (stt.risk.maxLoss && o.product !== 'CNC' && S.posPnl() <= -stt.risk.maxLoss) return `Daily loss limit of ${V.fmt.inr(stt.risk.maxLoss, 0)} hit (your own guardrail). New positions unlock tomorrow.`;
@@ -164,6 +167,14 @@
       if (o.side === 'BUY') out.push({ k: 'info', t: `Time decay costs about ${V.fmt.inr(Math.abs(q.theta) * o.qty, 0)} a day on this position.` });
       if (o.side === 'SELL') { const pos = S.book().positions.find((p) => p.id === o.id && p.qty > 0); if (!pos) out.push({ k: 'warn', t: 'Selling options has unlimited or very large risk unless hedged. Consider a spread — margin drops sharply too.' }); }
       if (o.type === 'MKT' && q.spread / q.ltp > 0.02) out.push({ k: 'warn', t: `Wide bid-ask spread (~${(q.spread / q.ltp * 100).toFixed(1)}% of premium, ≈ ${V.fmt.inr(q.spread * o.qty, 0)}). A limit order is safer.` });
+    }
+    if (inst.kind === 'FUT') {
+      const dte = V.opt.dte(inst.exp), mg = val * V.opt.fut.rate(inst.u), pos = S.book().positions.find((p) => p.id === o.id && p.product === o.product), closing = pos && pos.qty && Math.sign(pos.qty) !== (o.side === 'BUY' ? 1 : -1);
+      if (!closing) {
+        out.push({ k: 'info', t: `Every ₹1 move in ${inst.u} changes this position by ${V.fmt.inr(o.qty, 0)}. You control ${V.fmt.inr(val, 0)} with about ${V.fmt.inr(mg, 0)} of margin, so a 1% move is about ${(1 / V.opt.fut.rate(inst.u)).toFixed(0)}% of that margin.` });
+        out.push({ k: 'warn', t: 'A future has no maximum loss. Profit and loss is settled to your cash every day, and you must top up if margin falls short.' });
+        if (dte <= 3) out.push({ k: 'warn', t: `This contract expires in ${dte} day${dte === 1 ? '' : 's'}. ${V.SMAP[inst.u].idx ? 'It is settled in cash at expiry.' : 'Stock futures held to expiry are settled by delivery of shares, which needs the full contract value.'}` });
+      }
     }
     if (o.product === 'MTF' && o.side === 'BUY') { const f = val * (1 - V.mtf.mp(o.id)); out.push({ k: 'info', t: `You are borrowing ${V.fmt.inr(f, 0)}. Interest is ${V.fmt.inr(f * V.mtf.rate / 365)} a day until you sell or take delivery, and gains and losses on your own money are multiplied ${V.fmt.num(V.mtf.lev(o.id), 1)}×.` }); }
     if (o.product === 'MIS' && inst.kind === 'EQ') out.push({ k: 'info', t: 'SEBI study: 7 in 10 intraday equity traders lost money in FY23. Position auto-squares off at 3:20 pm.' });
@@ -193,7 +204,7 @@
     b.cash -= ch.total;
     b.trades.push({ ts: Date.now(), id: o.id, side: o.side, qty: o.qty, price: px, pnl, product: o.product, charges: ch.total, tag: o.tag || '' });
     const nm = V.inst(o.id).name;
-    S.notify(`${o.side === 'BUY' ? 'Bought' : 'Sold'} ${o.qty} ${V.inst(o.id).kind === 'OPT' ? nm : o.id}`, `Filled at ${V.fmt.inr(px)} · charges ${V.fmt.inr(ch.total)}${pnl != null ? ' · P&L ' + V.fmt.sinr(pnl) : ''}${V.state.paper ? ' · paper' : ''}`, pnl != null && pnl < 0 ? 'warn' : 'ok');
+    S.notify(`${o.side === 'BUY' ? 'Bought' : 'Sold'} ${o.qty} ${V.isDer(o.id) ? nm : o.id}`, `Filled at ${V.fmt.inr(px)} · charges ${V.fmt.inr(ch.total)}${pnl != null ? ' · P&L ' + V.fmt.sinr(pnl) : ''}${V.state.paper ? ' · paper' : ''}`, pnl != null && pnl < 0 ? 'warn' : 'ok');
     if (V.link) V.link.fill(b, o, px, ch, pnl);
     if (o.bracket && o.side === 'BUY') S.addGtt({ id: o.id, side: 'SELL', qty: o.qty, product: o.product, kind: 'oco', trig: o.bracket.sl, trig2: o.bracket.tgt });
     S.save(); V.emit('book');
@@ -203,7 +214,7 @@
     const b = S.book(), q = V.mkt.q(o.id), inst = V.inst(o.id);
     o = Object.assign({ oid: V.uid(), ts: Date.now(), type: 'MKT', product: 'CNC', validity: 'DAY', status: 'OPEN' }, o);
     if (!o.qty || o.qty <= 0 || o.qty % 1) return { ok: false, msg: 'Enter a valid quantity.' };
-    if (inst.kind === 'OPT' && o.qty % inst.lot) return { ok: false, msg: `Quantity must be a multiple of the lot size (${inst.lot}).` };
+    if ((inst.kind === 'OPT' || inst.kind === 'FUT') && o.qty % inst.lot) return { ok: false, msg: `Quantity must be a multiple of the lot size (${inst.lot}).` };
     if (inst.kind === 'IDX') return { ok: false, msg: 'Indices cannot be traded directly — use options or an index fund.' };
     const blk = S.riskBlock(o); if (blk) return { ok: false, msg: blk, risk: true };
     const px = o.type === 'MKT' || o.type === 'SLM' ? q.ltp : o.price;

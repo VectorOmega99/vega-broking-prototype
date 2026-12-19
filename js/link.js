@@ -4,7 +4,7 @@
   if (!window.VB) return;
   const S = V.store, F = V.fmt, ui = V.ui, live = () => !V.state.paper, today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   const L = (V.link = {});
-  const nm = (id) => { const i = V.inst(id); return i.kind === 'OPT' ? i.name : id; };
+  const nm = (id) => { const i = V.inst(id); return i.kind === 'OPT' || i.kind === 'FUT' ? i.name : id; };
   const small = () => { const m = window.matchMedia && matchMedia('(max-width:780px)'); return !!(m && m.matches); };
   const src = (o) => (/^RMS/.test(o.tag || '') ? 'RMS square-off' : /^Call/.test(o.tag || '') ? 'Dealer desk' : /^GTT/.test(o.tag || '') ? 'GTT engine' : small() ? 'Mobile app' : 'Web app');
 

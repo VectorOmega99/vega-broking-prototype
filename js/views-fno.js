@@ -1,4 +1,4 @@
-/* Vega prototype — F&O: comprehension gate, option chain, strategy builder with payoff/POP/margin, pulse, scalper */
+/* Vega prototype — F&O: comprehension gate, option chain, futures, strategy builder with payoff/POP/margin, pulse, scalper */
 (function () {
   const F = V.fmt, ui = V.ui, S = V.store, O = V.opt;
   const f = { u: 'NIFTY', exp: null, legs: [], days: 0, view: 'All', quiz: {}, limit: 5000 };
@@ -69,10 +69,39 @@
         <div class="hr"></div><button class="btn sm block" data-act="fnoLoadPos">Analyse my open ${f.u} positions</button></div></div>`;
   }
 
+  // ---------- futures ----------
+  const FU = O.fut, futPos = () => S.book().positions.filter((p) => p.qty && V.inst(p.id).kind === 'FUT');
+  function futRows() {
+    const lot = O.lot(f.u), rate = FU.rate(f.u);
+    return FU.expiries().map((e, n) => { const id = FU.id(f.u, e), q = V.mkt.q(id), val = q.ltp * lot; return `<tr><td><b>${O.expLabel(e)}</b><small>${['Near', 'Next', 'Far'][n]} month · ${O.dte(e)} days</small></td><td class="r"><b>${F.num(q.ltp)}</b><small class="${F.cls(q.chg)}">${F.pct(q.chgp)}</small></td><td class="r" style="white-space:nowrap"><button class="btn xs buy" data-act="buy" data-id="${id}">Buy</button> <button class="btn xs sell" data-act="sell" data-id="${id}">Sell</button></td><td class="r ${F.cls(q.basis)}">${F.sinr(q.basis)}<small>${q.carry.toFixed(1)}% a year</small></td><td class="r">${F.num(q.oi / 1e5, 1)} L<small class="${F.cls(q.oichg)}">${q.oichg > 0 ? '+' : ''}${q.oichg}%</small></td><td class="r">${F.inr(val, 0)}</td><td class="r">${F.inr(val * rate, 0)}</td></tr>`; }).join('');
+  }
+  function futKpis() {
+    const q = V.mkt.q(FU.id(f.u, FU.expiries()[0])), lot = O.lot(f.u);
+    return [['Spot', F.num(q.spot), ''], ['Near-month future', F.num(q.ltp), F.cls(q.chg)], ['Future minus spot', F.sinr(q.basis), F.cls(q.basis)], ['Lot size', F.num(lot, 0), ''], ['One lot, per ₹1 move', F.inr(lot, 0), '']].map(([l, v, c]) => `<div class="kpi"><small>${l}</small><b class="${c}">${v}</b></div>`).join('');
+  }
+  function futMine() {
+    const ps = futPos(); if (!ps.length) return ui.empty('No open futures positions', '<br><span class="small">Buy if you expect a rise, sell if you expect a fall. Either way the position is settled to your cash every day.</span>');
+    const ex = FU.expiries();
+    return `<div class="tblwrap"><table class="tbl"><thead><tr><th>Contract</th><th class="r">Lots</th><th class="r">P&L</th><th></th><th class="r">Avg</th><th class="r">LTP</th><th class="r">Margin held</th></tr></thead><tbody>${ps.map((p) => { const i = V.inst(p.id), q = V.mkt.q(p.id), pl = p.qty * (q.ltp - p.avg), nx = ex[ex.indexOf(i.exp) + 1]; return `<tr><td><b>${V.esc(i.name)}</b><small>${p.product === 'MIS' ? 'Intraday' : 'Carry forward'} · ${O.dte(i.exp)} days left</small></td><td class="r ${F.cls(p.qty)}">${p.qty > 0 ? '+' : ''}${p.qty / i.lot}</td><td class="r ${F.cls(pl)}"><b>${F.sinr(pl, 0)}</b></td><td class="r" style="white-space:nowrap"><button class="btn xs" data-act="pfExit" data-k="${V.esc(p.key)}">Exit</button>${nx ? ` <button class="btn xs" data-act="futRoll" data-k="${V.esc(p.key)}">Roll</button>` : ''}</td><td class="r">${F.num(p.avg)}</td><td class="r">${F.num(q.ltp)}</td><td class="r">${F.inr(Math.abs(p.qty) * p.avg * FU.rate(i.u), 0)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  }
+  function futMoves() {
+    const q = V.mkt.q(FU.id(f.u, FU.expiries()[0])), lot = O.lot(f.u), val = q.ltp * lot, mg = val * FU.rate(f.u);
+    return `<div class="tblwrap"><table class="tbl"><thead><tr><th>If ${f.u} moves</th><th class="r">Long 1 lot</th><th class="r">Short 1 lot</th><th class="r">Share of margin</th></tr></thead><tbody>${[5, 2, 1, -1, -2, -5].map((m) => { const pl = (val * m) / 100; return `<tr><td>${m > 0 ? '+' : ''}${m}%</td><td class="r ${F.cls(pl)}">${F.sinr(pl, 0)}</td><td class="r ${F.cls(-pl)}">${F.sinr(-pl, 0)}</td><td class="r">${Math.abs((pl / mg) * 100).toFixed(0)}%</td></tr>`; }).join('')}</tbody></table></div><p class="small muted" style="margin-top:8px">One lot is ${F.inr(val, 0)} of ${f.u} held with about ${F.inr(mg, 0)} of margin. Charges not included.</p>`;
+  }
+  function futures() {
+    const idx = !!V.SMAP[f.u].idx;
+    return `<div class="stack"><div class="card"><div class="fu-kpis" id="fu-kpis">${futKpis()}</div></div>
+      <div class="card"><div class="card-h"><h3>${f.u} futures</h3><span class="small muted">Monthly contracts · expire on the last Tuesday</span></div><div class="tblwrap"><table class="tbl"><thead><tr><th>Expiry</th><th class="r">Price</th><th></th><th class="r">Vs spot</th><th class="r">Open interest</th><th class="r">Contract value</th><th class="r">Margin / lot</th></tr></thead><tbody id="fu-body">${futRows()}</tbody></table></div></div>
+      <div class="card"><div class="card-h"><h3>Your futures positions</h3></div><div id="fu-mine">${futMine()}</div></div>
+      <div class="g2"><div class="card"><div class="card-h"><h3>What a move does to one lot</h3></div><div id="fu-moves">${futMoves()}</div></div>
+        <div class="card"><div class="card-h"><h3>Before you trade a future</h3></div>
+          ${[['No ceiling on loss', 'An option buyer can lose only the premium. A future gains or loses rupee for rupee with the price, in both directions.'], ['Settled every day', 'Each day\'s profit or loss moves into or out of your cash. If margin falls short you must add funds or the position is squared off.'], ['Price sits above spot', 'The gap is the cost of carrying the position to expiry. It shrinks to zero on expiry day.'], [idx ? 'Cash settled' : 'Delivery at expiry', idx ? 'Index futures are settled in cash at the closing index value on expiry.' : 'A stock future held to expiry is settled by delivering shares, which needs the full contract value. Exit or roll before expiry week.'], ['Rolling over', 'To stay in after expiry you close this month and open the next. You pay charges twice and the price gap between the two months.']].map(([a, b]) => `<div class="li"><div class="t"><b>${a}</b><small style="white-space:normal">${b}</small></div></div>`).join('')}</div></div></div>`;
+  }
+
   function pulse() {
     const ch = O.chain(f.u, f.exp, 8), r = V.rng(V.hash('fii' + new Date().getDate()));
     const flows = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((d) => ({ l: d, v: Math.round((r() - 0.5) * 6000), }));
-    const mine = S.book().trades.filter((t) => V.inst(t.id).kind === 'OPT'), pnl = V.sum(mine, (t) => t.pnl || 0), chg = V.sum(mine, (t) => t.charges || 0);
+    const mine = S.book().trades.filter((t) => V.isDer(t.id)), pnl = V.sum(mine, (t) => t.pnl || 0), chg = V.sum(mine, (t) => t.charges || 0);
     const ivp = 20 + (V.hash('ivp' + f.u) % 60);
     return `<div class="g2">
       <div class="card"><div class="card-h"><h3>Open interest by strike</h3><span class="small muted"><span class="down">■</span> Calls <span class="up">■</span> Puts</span></div>${ch.rows.filter((_, i) => i % 2 === 0).map((x) => `<div class="row small" style="gap:6px;margin:3px 0"><div class="grow" style="display:flex;justify-content:flex-end"><div style="height:9px;border-radius:3px;background:var(--down);width:${(x.ce.oi / ch.maxOi) * 100}%"></div></div><b style="width:58px;text-align:center" class="${x.k === ch.atm ? 'warnc' : ''}">${F.num(x.k, 0)}</b><div class="grow"><div style="height:9px;border-radius:3px;background:var(--up);width:${(x.pe.oi / ch.maxOi) * 100}%"></div></div></div>`).join('')}<div class="small muted" style="margin-top:8px">Big call OI often acts as resistance, big put OI as support.</div></div>
@@ -96,17 +125,18 @@
   V.views.fno = {
     render(p) {
       if (!V.state.fnoOk && !V.state.paper) return gate();
-      ensure(); const pro = V.state.mode === 'pro', tabs = [['chain', 'Option chain'], ['builder', `Strategy builder${f.legs.length ? ' (' + f.legs.length + ')' : ''}`], ['pulse', 'Pulse']].concat(pro ? [['scalper', 'Scalper']] : []);
+      ensure(); const pro = V.state.mode === 'pro', tabs = [['chain', 'Option chain'], ['futures', 'Futures'], ['builder', `Strategy builder${f.legs.length ? ' (' + f.legs.length + ')' : ''}`], ['pulse', 'Pulse']].concat(pro ? [['scalper', 'Scalper']] : []);
       const tab = tabs.some((t) => t[0] === p[0]) ? p[0] : 'chain'; this.tab = tab;
       return `<div class="page"><div class="page-h"><div class="grow"><h1>F&O</h1><p>${V.state.paper ? 'Paper mode — practise freely' : `Daily loss limit ${V.state.risk.maxLoss ? F.inr(V.state.risk.maxLoss, 0) : 'off'} · kill switch ${V.state.kill ? 'ON' : 'off'}`}</p></div>
-        <select class="inp" style="width:auto" data-chg="fnoU">${UNDER.map((u) => `<option ${u === f.u ? 'selected' : ''}>${u}</option>`).join('')}</select>${ui.seg(O.expiries(f.u).map((e) => [e, O.expLabel(e)]), f.exp, 'fnoExp')}</div>
+        <select class="inp" style="width:auto" data-chg="fnoU">${UNDER.map((u) => `<option ${u === f.u ? 'selected' : ''}>${u}</option>`).join('')}</select>${tab === 'futures' ? '' : ui.seg(O.expiries(f.u).map((e) => [e, O.expLabel(e)]), f.exp, 'fnoExp')}</div>
         <div class="tabs">${tabs.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-act="go" data-to="fno/${k}">${l}</button>`).join('')}</div>
-        ${tab === 'chain' ? chain() : tab === 'builder' ? builder() : tab === 'pulse' ? pulse() : scalper()}</div>`;
+        ${tab === 'chain' ? chain() : tab === 'futures' ? futures() : tab === 'builder' ? builder() : tab === 'pulse' ? pulse() : scalper()}</div>`;
     },
     mount() { pay = null; const c = document.getElementById('fno-pay'); if (c) { pay = new V.Payoff(c); const legs = live(); pay.set(legs, O.analyze(legs), f.days); } },
     tick() {
       if (!V.state.fnoOk && !V.state.paper) return;
       if (this.tab === 'chain') { const ch = O.chain(f.u, f.exp), b = document.getElementById('oc-body'), s = document.getElementById('oc-stats'); if (b && !b.matches(':hover')) b.innerHTML = chainRows(ch); if (s) s.innerHTML = stats(ch); }
+      else if (this.tab === 'futures') { const set = (id, h) => { const el = document.getElementById(id); if (el && !el.matches(':hover') && !el.querySelector(':active')) el.innerHTML = h; }; /* do not swap a button out from under a tap */ set('fu-body', futRows()); set('fu-kpis', futKpis()); set('fu-mine', futMine()); }
       else if (this.tab === 'builder' && pay && V.mkt.ticks() % 2 === 0) { const legs = live(); pay.set(legs, O.analyze(legs), f.days); const s = document.getElementById('fno-stats'); if (s) s.innerHTML = builderStats(); }
       else if (this.tab === 'scalper') { const el = document.getElementById('sc-pos'); if (el) el.innerHTML = scPos(S.book().positions.filter((p) => p.qty && V.inst(p.id).kind === 'OPT' && V.inst(p.id).u === f.u)); }
     },
@@ -118,6 +148,25 @@
   V.actions.fnoLimit = (d, el) => { f.limit = Math.max(500, +el.value || 0); const b = document.querySelector('[data-act="fnoActivate"]'); if (b) b.textContent = `Activate F&O with a ${F.inr(f.limit, 0)} daily loss limit`; };
   V.actions.fnoActivate = () => { V.state.fnoOk = true; V.state.risk.maxLoss = f.limit; S.save(); V.shell.side(); V.app.refresh(); V.toast(`<b>F&O activated</b><br>Daily loss limit set to ${F.inr(f.limit, 0)}. Change it under Tools → Guardrails.`, 'ok'); };
   V.actions.fnoPaper = () => { if (!V.state.paper) V.actions.togglePaper(); };
+  // roll a futures position to the next month: close this contract, then open the same size in the next one
+  V.actions.futRoll = (d) => {
+    const p = S.book().positions.find((x) => x.key === d.k); if (!p || !p.qty) return;
+    const i = V.inst(p.id), ex = FU.expiries(), nx = ex[ex.indexOf(i.exp) + 1]; if (!nx) { V.toast('There is no later contract to roll into.', 'warn'); return; }
+    const qty = Math.abs(p.qty), long = p.qty > 0, to = FU.id(i.u, nx), gap = V.mkt.q(to).ltp - V.mkt.q(p.id).ltp;
+    V.modal.open(`<div class="row sp"><h2>Roll ${V.esc(i.name)}</h2><button class="iconbtn" data-act="closeModal" aria-label="Close">${V.icon('x')}</button></div>
+      <p class="small muted" style="margin:8px 0 12px">This closes ${qty / i.lot} lot${qty / i.lot === 1 ? '' : 's'} in ${O.expLabel(i.exp)} and opens the same in ${O.expLabel(nx)}, as two market orders.</p>
+      <div class="dl"><span>${O.expLabel(nx)} price minus ${O.expLabel(i.exp)}</span><b>${F.sinr(gap)}</b></div><div class="dl"><span>Roll cost on this position</span><b class="${F.cls(long ? -gap : gap)}">${F.sinr((long ? -gap : gap) * qty, 0)}</b></div>
+      <div class="dl"><span>Charges (both orders, about)</span><b>${F.inr(V.charges({ id: p.id, side: long ? 'SELL' : 'BUY', qty, product: p.product }, V.mkt.q(p.id).ltp).total + V.charges({ id: to, side: long ? 'BUY' : 'SELL', qty, product: p.product }, V.mkt.q(to).ltp).total, 0)}</b></div>
+      <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-act="closeModal">Cancel</button><button class="btn primary" data-act="futRollGo" data-k="${V.esc(d.k)}">Roll over</button></div>`);
+  };
+  V.actions.futRollGo = (d) => {
+    const p = S.book().positions.find((x) => x.key === d.k); if (!p || !p.qty) return;
+    const i = V.inst(p.id), ex = FU.expiries(), nx = ex[ex.indexOf(i.exp) + 1], qty = Math.abs(p.qty), long = p.qty > 0, product = p.product;
+    const out = S.place({ id: p.id, side: long ? 'SELL' : 'BUY', qty, product, tag: 'Rollover' });
+    if (!out.ok) { V.modal.close(); V.toast(V.esc(out.msg), 'warn'); return; }
+    const inn = S.place({ id: FU.id(i.u, nx), side: long ? 'BUY' : 'SELL', qty, product, tag: 'Rollover' });
+    V.modal.close(); if (!inn.ok) V.toast(`Closed ${V.esc(i.name)}, but the new position was not opened: ${V.esc(inn.msg)}`, 'warn'); V.app.refresh();
+  };
   V.actions.fnoU = (d, el) => { f.u = el.value; f.exp = null; f.legs = []; V.app.refresh(); };
   V.actions.fnoExp = (d) => { f.exp = d.k; f.legs = []; f.days = 0; V.app.refresh(); };
   V.actions.fnoPx = (d) => V.orderpad.open({ id: d.id, side: 'BUY' });
